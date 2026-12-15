@@ -284,6 +284,6 @@ BR-01/02 US1; BR-03/10/11 US5 (+US1); BR-04/05/06/07 US2 (+US7); BR-08/09 US1, U
 
 ## Open items carried from plan
 
-- D-1 (Approval -> Loan status check) awaits project-owner confirmation; US2 tasks implement it as planned.
+- D-1 (Approval -> Loan status check) was confirmed by the project owner on 2026-12-15; US2 tasks T066-T068 implement it as planned.
 - Residual risk accepted in plan: Loan-side message failures on decision or disbursement events are dead-lettered and require Admin replay.
 

@@ -56,7 +56,7 @@ Các quyết định thiết kế chính (chi tiết và phương án đã loạ
 | IX | Vận hành | Một lệnh Compose, `service_healthy`, khởi tạo tự động (realm, topic, schema, Liquibase); traceId W3C xuyên service | Đạt |
 | X | Frontend Angular | SPA gọi thẳng `/api/v1/**`; token trong bộ nhớ; phân quyền hiển thị theo role, thật ở backend; loading/empty/error theo error envelope | Đạt |
 
-**Post-design re-check (sau Phase 1 và red-team)**: chín nguyên tắc đạt; nguyên tắc I đạt kèm hai ngoại lệ có ghi nhận (D-1, D-2); D-2 do chủ dự án chọn ở phiên red-team 2026-12-15, D-1 vẫn cần xác nhận. Không còn lệnh gọi đồng bộ nào nằm trên đường tiêu thụ event.
+**Post-design re-check (sau Phase 1 và red-team)**: chín nguyên tắc đạt; nguyên tắc I đạt kèm hai ngoại lệ có ghi nhận (D-1, D-2); D-2 do chủ dự án chọn ở phiên red-team 2026-12-15; D-1 được chủ dự án xác nhận ngày 2026-12-15. Không còn lệnh gọi đồng bộ nào nằm trên đường tiêu thụ event.
 
 ## Project Structure
 
@@ -118,7 +118,7 @@ Các lệnh gọi REST đồng bộ giữa service (nguyên tắc I yêu cầu g
 
 **D-2 (không phải lệnh gọi, là bảng consumer)**: Notification nghe thêm `loan-applications` để nhận `LoanFailed`, vì Loan là nguồn duy nhất của `FAILED` (đề 7.2). Lý do: nếu Notification chỉ nghe `scoring-results`/`approval-decisions` như bảng §8.2 thì huỷ thắng vẫn sinh thông báo `LOAN_FAILED` sai, Admin kẹt `FAILED`, và lỗi tiêu thụ ở Loan không có đường thông báo (BR-14, FR-026). Chủ dự án chọn D-2 ngày 2026-12-15. Phương án không D-2 (Scoring nghe `LoanCancelled`, Admin cho `LoanCancelled` đè `FAILED`) để hở hồ sơ kẹt không thông báo.
 
-**Ghi nhận ngoại lệ D-1**: `debai/de-bai-customer-service.md:31-32` viết lệnh gọi Loan→Customer là lệnh REST đồng bộ duy nhất được phép; đề gốc §6.3 cho phép `/internal/**` hạn chế tối đa kèm lý do, và `debai/de-bai-loan-service.md` §4 liệt kê việc "service khác cần xác minh một hồ sơ còn hợp lệ" là mục đích của API nội bộ Loan. Theo nguyên tắc "đề thắng" của constitution, plan chọn đề gốc §6.3 và ghi D-1; chủ dự án cần xác nhận. Phương án không có D-1 (Approval nghe thêm `LoanCancelled`) vi phạm bảng consumer §8.2 và vẫn để hở khoảng trống nói trên.
+**Ghi nhận ngoại lệ D-1**: `debai/de-bai-customer-service.md:31-32` viết lệnh gọi Loan→Customer là lệnh REST đồng bộ duy nhất được phép; đề gốc §6.3 cho phép `/internal/**` hạn chế tối đa kèm lý do, và `debai/de-bai-loan-service.md` §4 liệt kê việc "service khác cần xác minh một hồ sơ còn hợp lệ" là mục đích của API nội bộ Loan. Theo nguyên tắc "đề thắng" của constitution, plan chọn đề gốc §6.3 và ghi D-1; chủ dự án đã xác nhận ngày 2026-12-15. Phương án không có D-1 (Approval nghe thêm `LoanCancelled`) vi phạm bảng consumer §8.2 và vẫn để hở khoảng trống nói trên.
 
 Ngoại lệ khác không phải lệnh gọi giữa service:
 
@@ -157,5 +157,5 @@ Ngoại lệ khác không phải lệnh gọi giữa service:
 ### Whole-Plan Consistency Sweep
 Quyết định đã áp dụng: D-2 (Loan phát `LoanFailed`, Notification nghe `loan-applications`); `customerId` ≡ `sub`; chèn khoá chống trùng trước hồ sơ; recoverer nguyên tử và bốn `.DLT` đặt theo topic nguồn; bỏ `/compensate`; lý do từ chối theo mã; `azp` allowlist; ghim issuer; sessionStorage chỉ cho khoá dùng một lần.
 Đã rà `plan.md`, `research.md`, `data-model.md`, `contracts/*`, `quickstart.md`, `spec.md` với các từ cũ (`Loan.DLT`, `/compensate`, `keycloak_subject`, `scoring-results.DLT` cho lỗi chấm điểm, `reject_reason`, Notification tiêu thụ `ScoringFailed`) và sửa mọi chỗ còn sót.
-**Rủi ro còn lại (đã chấp nhận, ghi tường minh):** (a) lỗi riêng của message ở Loan trên `ApprovalApproved/Rejected` hoặc `Disbursement*` chỉ vào `.DLT` và chờ Admin replay, Loan không bao giờ tự `FAILED` khi đã có quyết định; (b) lỗi hạ tầng kéo dài quá 10 phút dẫn tới đường lỗi; (c) D-1 vẫn chờ chủ dự án xác nhận.
+**Rủi ro còn lại (đã chấp nhận, ghi tường minh):** (a) lỗi riêng của message ở Loan trên `ApprovalApproved/Rejected` hoặc `Disbursement*` chỉ vào `.DLT` và chờ Admin replay, Loan không bao giờ tự `FAILED` khi đã có quyết định; (b) lỗi hạ tầng kéo dài quá 10 phút dẫn tới đường lỗi; (c) D-1 đã được chủ dự án xác nhận (2026-12-15).
 **Mâu thuẫn chưa giải quyết:** không có.
