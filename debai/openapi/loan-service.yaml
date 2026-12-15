@@ -1,0 +1,93 @@
+# KHUNG OpenAPI cho Loan Service — xem docs/services/de-bai-loan-service.md
+#
+# Khung, không phải đáp án: security scheme, ErrorEnvelope, prefix path là bắt buộc
+# (mục 6.5, 6.7, 8.3). Path, request/response schema, định dạng mã hồ sơ (BR-01), và
+# tập chuyển trạng thái hợp lệ (mục 5) là PHẦN BẠN THIẾT KẾ.
+openapi: 3.0.3
+info:
+  title: Loan Service API
+  version: "0.1.0"
+  description: >
+    Hồ sơ vay và vòng đời trạng thái của nó. Service duy nhất được chuyển trạng thái
+    hồ sơ. Xem docs/services/de-bai-loan-service.md.
+servers:
+  - url: http://localhost:8082
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        /api/v1/** yêu cầu token người dùng (role CUSTOMER); /internal/** yêu cầu
+        token SERVICE với audience đúng service này (mục 6.5).
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [code, message, traceId, timestamp]
+      additionalProperties: false
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        timestamp: { type: string, format: date-time }
+        fieldErrors:
+          type: array
+          description: Bắt buộc có khi lỗi validate (BR-02) — chỉ rõ trường nào sai.
+          items:
+            type: object
+            required: [field, reason]
+            properties:
+              field: { type: string }
+              reason: { type: string }
+
+    # Gợi ý khởi điểm cho request "gửi hồ sơ vay" — CHỈ phần giới hạn đầu vào là bắt
+    # buộc (mục 4 của đề). Tên trường, kiểu chính xác, các trường khác là bạn thiết kế.
+    _GioiHanDauVaoGoiY:
+      type: object
+      description: >
+        Không phải schema thật — chỉ nhắc lại giới hạn mục 4 để bạn không quên khi tự
+        viết request schema của mình.
+      properties:
+        amount:
+          type: integer
+          minimum: 10000000
+          maximum: 2000000000
+        termMonths:
+          type: integer
+          minimum: 6
+          maximum: 60
+        purpose:
+          type: string
+          minLength: 10
+          maxLength: 500
+        declaredMonthlyIncome:
+          type: integer
+          minimum: 5000000
+          maximum: 500000000
+        currency:
+          type: string
+          enum: [VND]
+
+  responses:
+    ErrorResponse:
+      description: Lỗi — xem ErrorEnvelope.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+paths:
+  # --- API công khai (/api/v1/**, role CUSTOMER) ---
+  # TODO 1: Gửi hồ sơ vay mới.
+  #   Nhớ: BR-10 (Idempotency-Key header, retry không tạo hồ sơ trùng) và BR-03 (một
+  #   khách hàng chỉ một hồ sơ đang xử lý — đúng cả khi đồng thời).
+  # TODO 2: Xem danh sách hồ sơ của chính mình.
+  # TODO 3: Xem chi tiết và trạng thái một hồ sơ của chính mình (BR-08: không xem được
+  #   hồ sơ người khác — kể cả khi biết mã hồ sơ; BR-09: không trả điểm tín dụng).
+  # TODO 4: Huỷ hồ sơ của chính mình (chỉ trong giai đoạn còn cho phép — mục 3.7).
+
+  # --- API nội bộ (/internal/**, role SERVICE + audience đúng service này) ---
+  # TODO 5: Trả bản ghi hồ sơ cho service khác cần tham chiếu (ví dụ Admin).
+  {}

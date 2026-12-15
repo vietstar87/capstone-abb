@@ -1,0 +1,61 @@
+# KHUNG OpenAPI cho Approval Service — xem docs/services/de-bai-approval-service.md
+#
+# Khung, không phải đáp án. Path/schema cụ thể, và việc nhân viên tự chỉ định hồ sơ
+# hay dùng hàng chờ chung (mục 12.5) là PHẦN BẠN THIẾT KẾ.
+openapi: 3.0.3
+info:
+  title: Approval Service API
+  version: "0.1.0"
+  description: >
+    Hàng chờ phê duyệt và quyết định cuối cùng. Xem docs/services/de-bai-approval-service.md.
+servers:
+  - url: http://localhost:8084
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        /api/v1/** yêu cầu token người dùng role OFFICER (BR-06: quyền quản trị
+        không bao hàm quyền phê duyệt). /internal/** yêu cầu token SERVICE đúng
+        audience.
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [code, message, traceId, timestamp]
+      additionalProperties: false
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        timestamp: { type: string, format: date-time }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            required: [field, reason]
+            properties:
+              field: { type: string }
+              reason: { type: string }
+
+  responses:
+    ErrorResponse:
+      description: Lỗi — xem ErrorEnvelope.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+paths:
+  # --- API công khai (/api/v1/**, role OFFICER) ---
+  # TODO 1: Nhân viên xem hàng chờ phê duyệt (cả ba khung điểm đều phải có mặt — mục 3.4).
+  # TODO 2: Nhân viên phê duyệt hoặc từ chối một hồ sơ trong hàng chờ.
+  #   Nhớ: BR-04 (hai nhân viên bấm cùng lúc — đúng một thắng, người thua nhận lỗi rõ
+  #   ràng "đã được xử lý"), BR-05 (đã từ chối thì không duyệt lại được), từ chối phải
+  #   kèm lý do (idempotency key cũng nên áp dụng ở đây, tương tự BR-10 phía Loan).
+
+  # --- API nội bộ (/internal/**, role SERVICE + audience đúng service này) ---
+  # TODO 3: Trả quyết định phê duyệt của một hồ sơ cho service khác cần tham chiếu.
+  {}

@@ -1,0 +1,61 @@
+# KHUNG OpenAPI cho Disbursement Service — xem docs/services/de-bai-disbursement-service.md
+#
+# Khung, không phải đáp án. Cơ chế ép thất bại tất định (mục 8 của đề service) và
+# path/schema cụ thể là PHẦN BẠN THIẾT KẾ. Giải ngân ở đây là GIẢ LẬP — ghi rõ trong
+# code và tài liệu.
+openapi: 3.0.3
+info:
+  title: Disbursement Service API
+  version: "0.1.0"
+  description: >
+    Giải ngân giả lập, vòng đời riêng tách khỏi trạng thái hồ sơ vay. Xem
+    docs/services/de-bai-disbursement-service.md.
+servers:
+  - url: http://localhost:8085
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        /api/v1/** yêu cầu token người dùng role CUSTOMER. /internal/** yêu cầu
+        token SERVICE đúng audience.
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [code, message, traceId, timestamp]
+      additionalProperties: false
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        timestamp: { type: string, format: date-time }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            required: [field, reason]
+            properties:
+              field: { type: string }
+              reason: { type: string }
+
+  responses:
+    ErrorResponse:
+      description: Lỗi — xem ErrorEnvelope.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+paths:
+  # --- API công khai (/api/v1/**, role CUSTOMER) ---
+  # TODO 1: Khách hàng xem kết quả giải ngân của hồ sơ CỦA CHÍNH MÌNH (BR-08).
+
+  # --- API nội bộ (/internal/**, role SERVICE + audience đúng service này) ---
+  # TODO 2: Trả bản ghi giải ngân của một hồ sơ cho service khác cần tham chiếu.
+  # TODO 3 (tuỳ thiết kế của bạn): Thực hiện hành động bù trừ, nếu bạn chọn để một
+  #   service khác kích hoạt nó qua /internal/** thay vì tự kích hoạt nội bộ.
+  #   Nhớ BR-16: bù trừ phải idempotent — gọi hai lần để lại đúng một bản ghi bù trừ.
+  {}

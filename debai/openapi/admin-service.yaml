@@ -1,0 +1,62 @@
+# KHUNG OpenAPI cho Admin Service — xem docs/services/de-bai-admin-service.md
+#
+# Khung, không phải đáp án. Path/schema cụ thể, cấu trúc read model, và cơ chế
+# replay là PHẦN BẠN THIẾT KẾ. Service này không có API nội bộ.
+openapi: 3.0.3
+info:
+  title: Admin Service API
+  version: "0.1.0"
+  description: >
+    Quản trị danh tính và vận hành hệ thống. Không bao giờ là một phần của luồng
+    quyết định hồ sơ vay (BR-06). Xem docs/services/de-bai-admin-service.md.
+servers:
+  - url: http://localhost:8087
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Mọi path ở service này yêu cầu token người dùng role ADMIN.
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [code, message, traceId, timestamp]
+      additionalProperties: false
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        timestamp: { type: string, format: date-time }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            required: [field, reason]
+            properties:
+              field: { type: string }
+              reason: { type: string }
+
+  responses:
+    ErrorResponse:
+      description: Lỗi — xem ErrorEnvelope.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+paths:
+  # --- API công khai (/api/v1/**, role ADMIN) ---
+  # TODO 1: Tạo tài khoản mới, vô hiệu hoá tài khoản.
+  # TODO 2: Cấp quyền và thu hồi quyền.
+  #   Nhớ BR-07: từ chối cấp tổ hợp quyền phê duyệt + quản trị cho cùng một tài khoản
+  #   (lớp chặn thứ nhất — lớp thứ hai nằm ở Approval Service tại thời điểm quyết định).
+  # TODO 3: Xem toàn bộ hồ sơ của mọi khách hàng — từ read model CỦA CHÍNH Admin
+  #   Service (xây từ bốn topic Kafka, không gọi sang Loan Service).
+  # TODO 4: Xem event lỗi vĩnh viễn (nội dung message đang nằm trong .DLT).
+  # TODO 5: Yêu cầu replay một event lỗi.
+  #   Nhớ: replay không được làm sống lại hồ sơ đã ở trạng thái FAILED.
+
+  # API nội bộ: KHÔNG CÓ.
+  {}

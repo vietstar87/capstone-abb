@@ -1,0 +1,58 @@
+# KHUNG OpenAPI cho Notification Service — xem docs/services/de-bai-notification-service.md
+#
+# Khung, không phải đáp án. Path/schema cụ thể và việc có cần "xác nhận đã đọc"
+# không (mục 12.6) là PHẦN BẠN THIẾT KẾ. Kênh gửi là GIẢ LẬP (log/mock) — ghi rõ.
+openapi: 3.0.3
+info:
+  title: Notification Service API
+  version: "0.1.0"
+  description: >
+    Thông báo kết quả tới khách hàng, hoàn toàn phản ứng theo event. Xem
+    docs/services/de-bai-notification-service.md.
+servers:
+  - url: http://localhost:8086
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        /api/v1/** yêu cầu token người dùng role CUSTOMER. /internal/** yêu cầu
+        token SERVICE đúng audience.
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [code, message, traceId, timestamp]
+      additionalProperties: false
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        timestamp: { type: string, format: date-time }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            required: [field, reason]
+            properties:
+              field: { type: string }
+              reason: { type: string }
+
+  responses:
+    ErrorResponse:
+      description: Lỗi — xem ErrorEnvelope.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+paths:
+  # --- API công khai (/api/v1/**, role CUSTOMER) ---
+  # TODO 1: Khách hàng xem thông báo của chính mình (BR-08).
+
+  # --- API nội bộ (/internal/**, role SERVICE + audience đúng service này) ---
+  # TODO 2: Trả danh sách thông báo đã gửi cho một hồ sơ cụ thể — phục vụ kiểm chứng
+  #   BR-11 (một event redelivery không được gây thông báo lần hai).
+  {}

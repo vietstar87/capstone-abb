@@ -1,0 +1,86 @@
+# KHUNG OpenAPI cho Customer Service — xem docs/services/de-bai-customer-service.md
+#
+# Đây là khung, không phải đáp án: security scheme, ErrorEnvelope, và prefix path
+# (/api/v1/** vs /internal/**) là bắt buộc theo đề (mục 6.5, 6.7, 8.3). Path cụ thể,
+# request/response schema của từng nghiệp vụ là PHẦN BẠN THIẾT KẾ — thay các khối
+# "# TODO" dưới đây bằng path, method, và schema thật của bạn.
+openapi: 3.0.3
+info:
+  title: Customer Service API
+  version: "0.1.0"
+  description: >
+    Danh tính và thông tin khách hàng. Xem docs/services/de-bai-customer-service.md
+    cho bounded context, event, và các quy tắc nghiệp vụ liên quan.
+servers:
+  - url: http://localhost:8081
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: >
+        JWT do Keycloak phát hành. /api/v1/** yêu cầu token người dùng (role CUSTOMER);
+        /internal/** yêu cầu token service-to-service (role SERVICE, audience đúng
+        service này) — mục 6.5.
+
+  schemas:
+    # Bắt buộc theo mục 8.3 của đề — mọi response lỗi, mọi service, dùng đúng hình dạng
+    # này. Không tự định nghĩa lỗi riêng.
+    ErrorEnvelope:
+      type: object
+      required: [code, message, traceId, timestamp]
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          description: Mã lỗi máy đọc được, ổn định.
+        message:
+          type: string
+          description: Thông báo an toàn để hiển thị cho người dùng. Không chứa stack trace.
+        traceId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        fieldErrors:
+          type: array
+          description: Bắt buộc có khi lỗi là lỗi validate (BR-02) — chỉ rõ trường nào sai.
+          items:
+            type: object
+            required: [field, reason]
+            properties:
+              field: { type: string }
+              reason: { type: string }
+
+  responses:
+    # Dùng chung cho mọi operation TODO dưới đây.
+    ErrorResponse:
+      description: Lỗi — xem ErrorEnvelope.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+paths:
+  # --- API công khai (/api/v1/**, role CUSTOMER) ---
+  # TODO: Khách hàng xem thông tin cá nhân của mình.
+  #   Gợi ý cấu trúc một operation hợp lệ:
+  #   /api/v1/<path-ban-chon>:
+  #     get:
+  #       summary: ...
+  #       operationId: ...
+  #       security: [{ bearerAuth: [] }]
+  #       responses:
+  #         "200":
+  #           description: ...
+  #           content:
+  #             application/json:
+  #               schema: { } # bạn tự định nghĩa
+  #         default: { $ref: "#/components/responses/ErrorResponse" }
+
+  # --- API nội bộ (/internal/**, role SERVICE + audience đúng service này) ---
+  # TODO: Trả lời service khác — khách hàng này có tồn tại và có được phép gửi hồ sơ
+  # không (tức là đang hoạt động, chưa bị vô hiệu hoá). Đây là lệnh gọi REST đồng bộ
+  # duy nhất được phép trong toàn hệ thống (mục 6.3) — do Loan Service gọi.
+  {}

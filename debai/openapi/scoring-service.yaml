@@ -1,0 +1,57 @@
+# KHUNG OpenAPI cho Credit Scoring Service — xem docs/services/de-bai-credit-scoring-service.md
+#
+# Khung, không phải đáp án. Công thức điểm (mục 12.1) và path/schema cụ thể là PHẦN
+# BẠN THIẾT KẾ. Service này KHÔNG có API công khai (BR-09).
+openapi: 3.0.3
+info:
+  title: Credit Scoring Service API
+  version: "0.1.0"
+  description: >
+    Đánh giá tín dụng giả lập, tự động, không phải người. Không có API công khai —
+    BR-09 không cho khách hàng thấy điểm. Xem docs/services/de-bai-credit-scoring-service.md.
+servers:
+  - url: http://localhost:8083
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Mọi path ở service này là /internal/** — chỉ chấp nhận token SERVICE đúng audience.
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [code, message, traceId, timestamp]
+      additionalProperties: false
+      properties:
+        code: { type: string }
+        message: { type: string }
+        traceId: { type: string }
+        timestamp: { type: string, format: date-time }
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            required: [field, reason]
+            properties:
+              field: { type: string }
+              reason: { type: string }
+
+  responses:
+    ErrorResponse:
+      description: Lỗi — xem ErrorEnvelope.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
+paths:
+  # API công khai: KHÔNG CÓ (BR-09 + mục 3.3 — việc đánh giá là tự động).
+
+  # --- API nội bộ (/internal/**, role SERVICE + audience đúng service này) ---
+  # TODO 1: Trả bản ghi đánh giá của một hồ sơ (điểm, khung điểm, thời điểm, version
+  #   bộ quy tắc). Bản ghi là bất biến (không update/delete).
+  # TODO 2: Trả bộ quy tắc đang dùng (phục vụ tài liệu và test — người chấm cần xác
+  #   minh công thức tất định của bạn, BR-17).
+  {}
