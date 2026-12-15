@@ -14,7 +14,7 @@
 <rect x="60" y="72" width="250" height="28" rx="6" fill="#ffffff" stroke="#bfdbfe"/>
 <text class="s c" x="185" y="90">Customer Portal (CUSTOMER)</text>
 <rect x="350" y="72" width="250" height="28" rx="6" fill="#ffffff" stroke="#bfdbfe"/>
-<text class="s c" x="475" y="90">Staff Portal (OFFICER · ADMIN)</text>
+<text class="s c" x="475" y="90">Admin Portal (OFFICER · ADMIN)</text>
 <rect x="760" y="44" width="400" height="66" rx="8" fill="#faf5ff" stroke="#e9d5ff" stroke-width="1.5"/>
 <text class="t c" x="960" y="62">Keycloak — IdP duy nhất</text>
 <text class="s c" x="960" y="80">mọi service tự kiểm JWT: issuer · aud · azp (JWKS)</text>

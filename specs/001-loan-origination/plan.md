@@ -37,7 +37,7 @@ Các quyết định thiết kế chính (chi tiết và phương án đã loạ
 
 **Constraints**: không API gateway, không orchestrator, đúng 4 topic + 4 `.DLT`; REST đồng bộ giữa service chỉ qua `/internal/**` (2 chỗ, xem Complexity Tracking); Keycloak IdP duy nhất; secret không nằm trong source/image; token không lưu trong localStorage
 
-**Scale/Scope**: bài capstone 2 tuần, đội 1 người; 7 service, ~25 endpoint công khai, 4 topic (11 loại event), ~20 bảng, 2 portal; không đặt mục tiêu thông lượng cao ngoài NFR; đồng thời phải đúng (T-04) với nhiều instance
+**Scale/Scope**: bài capstone 2 tuần, đội 1 người; 7 service, ~25 endpoint công khai, 4 topic (12 loại event), ~20 bảng, 2 portal; không đặt mục tiêu thông lượng cao ngoài NFR; đồng thời phải đúng (T-04) với nhiều instance
 
 ## Constitution Check
 
@@ -93,7 +93,7 @@ services/
 contracts/
 ├── openapi/                     # 7 file OpenAPI hoàn chỉnh (khởi đầu từ debai/openapi)
 └── events/                      # JSON Schema envelope + payload từng loại event
-frontend/                        # Angular SPA :4200 (khu Customer Portal, khu Admin/Staff Portal)
+frontend/                        # Angular SPA :4200 (Customer Portal; Admin Portal là khu nhân viên `staff`: Approval cho OFFICER, Quản trị cho ADMIN)
 e2e/                             # Cucumber: features/, steps/, pages/ (Page Object), reports/
 deploy/
 ├── docker-compose.yml

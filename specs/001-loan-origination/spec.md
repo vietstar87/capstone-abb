@@ -239,7 +239,7 @@ Người vận hành khởi động toàn hệ thống bằng một lệnh, mọ
 
 **Giao diện, bảo mật, vận hành**
 
-- **FR-037**: Giao diện MUST gồm Customer Portal và Admin Portal, hiển thị theo vai; MUST xử lý trạng thái loading, rỗng và lỗi; MUST hiển thị lỗi theo cấu trúc lỗi chung; giao diện bằng tiếng Việt.
+- **FR-037**: Giao diện MUST gồm Customer Portal và Admin Portal (Admin Portal là khu nhân viên: khu Approval cho OFFICER và khu Quản trị cho ADMIN; mã nguồn đặt tên `staff`), hiển thị theo vai; MUST xử lý trạng thái loading, rỗng và lỗi; MUST hiển thị lỗi theo cấu trúc lỗi chung; giao diện bằng tiếng Việt.
 - **FR-038**: Mọi lỗi trả về MUST theo một cấu trúc chung có mã lỗi, thông báo an toàn, `traceId`, thời điểm, MUST NOT lộ stack trace.
 - **FR-039**: Toàn hệ thống MUST khởi động bằng một lệnh, mọi thành phần có tín hiệu sẵn sàng, không còn thao tác tay (NFR-02, NFR-03).
 - **FR-040**: MUST lần theo được một hồ sơ từ đầu đến cuối qua log của mọi service tham gia bằng `traceId` (NFR-06).
@@ -310,5 +310,5 @@ Tranh chấp `FAILED` và quyết định phê duyệt (cùng tính chất BR-13
 - Phạm vi gồm cả bảy service và hai portal như một tính năng đầu-cuối; phân việc theo service dùng `debai/de-bai-*.md`.
 - Tiền tệ duy nhất là VND; thu nhập là tự khai, không xác minh.
 - Công thức điểm, hạn mức retry và định dạng mã hồ sơ chốt ở plan, phải thoả BR-17, BR-14, BR-01.
-- Thời gian giữ khoá chống trùng và định dạng khoá chốt ở plan; khoá MUST bền vững (BR-10).
+- Khoá chống trùng MUST bền vững (BR-10); thời gian giữ và định dạng khoá đã chốt ở plan (giữ vô thời hạn cùng hồ sơ; 16-64 ký tự `[A-Za-z0-9_-]`, research B4).
 - Đội 1 người, thời lượng 2 tuần; ưu tiên P1 trước.

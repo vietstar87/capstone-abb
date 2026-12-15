@@ -31,14 +31,14 @@ Không có API công khai. Nội bộ (SERVICE, audience `scoring-service`; `azp
 |---|---|---|---|
 | GET | `/api/v1/approvals/queue` | OFFICER | Hàng chờ chung (`QUEUED` và Loan báo `WAITING_APPROVAL`) kèm điểm số, khung điểm, bản chụp hồ sơ; cả ba khung; `503` nếu Loan không trả lời |
 | POST | `/api/v1/approvals/{loanId}/decision` | OFFICER | Body `{outcome: APPROVED\|REJECTED, reasonCode?, note?}`; `reasonCode` (danh mục cố định) bắt buộc khi từ chối, `note` chỉ lưu nội bộ. Kiểm theo thứ tự: JWT, vai trò hiệu lực ở Keycloak, `jwt.sub ≠ chủ hồ sơ`, trạng thái ở Loan. `403 ROLE_CONFLICT` (BR-07); `403 SELF_DECISION`; `409 ALREADY_DECIDED` (BR-04/BR-05); `409 LOAN_NOT_DECIDABLE` (hồ sơ huỷ/FAILED hoặc chưa `WAITING_APPROVAL`); `503 DEPENDENCY_UNAVAILABLE` |
-| GET | `/internal/decisions/{loanId}` | SERVICE | Quyết định đã ghi |
+| GET | `/internal/decisions/{loanId}` | SERVICE (chỉ `azp=e2e-verifier`, profile kiểm thử; không service nào gọi) | Quyết định đã ghi |
 
 ## Disbursement (8085)
 
 | Phương thức | Đường dẫn | Vai | Mô tả |
 |---|---|---|---|
 | GET | `/api/v1/disbursements?loanId=` | CUSTOMER | Kết quả giải ngân hồ sơ của mình (BR-08) |
-| GET | `/internal/disbursements/{loanId}` | SERVICE | Bản ghi giải ngân |
+| GET | `/internal/disbursements/{loanId}` | SERVICE (chỉ `azp=e2e-verifier`, profile kiểm thử; không service nào gọi) | Bản ghi giải ngân |
 
 ## Notification (8086)
 
@@ -46,7 +46,7 @@ Không có API công khai. Nội bộ (SERVICE, audience `scoring-service`; `azp
 |---|---|---|---|
 | GET | `/api/v1/notifications` | CUSTOMER | Thông báo của mình, có `unreadCount` |
 | POST | `/api/v1/notifications/{id}/read` | CUSTOMER | Đánh dấu đã đọc (chỉ của mình) |
-| GET | `/internal/notifications?loanId=` | SERVICE | Danh sách theo hồ sơ (kiểm chứng BR-11) |
+| GET | `/internal/notifications?loanId=` | SERVICE (chỉ `azp=e2e-verifier`, profile kiểm thử; không service nào gọi) | Danh sách theo hồ sơ (kiểm chứng BR-11) |
 
 ## Admin (8087)
 
