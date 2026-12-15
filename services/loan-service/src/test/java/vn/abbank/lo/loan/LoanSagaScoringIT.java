@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 /** T-02 success branch: submit -> LoanSubmitted on Kafka -> (test plays Scoring) -> ScoringCompleted -> WAITING_APPROVAL. */
 @Tag("BR-03")
 @Tag("BR-12")
+@Tag("T-02")
 class LoanSagaScoringIT extends LoanITBase {
 
   @BeforeAll

@@ -51,6 +51,7 @@ public class LoanTransitions {
             + "VALUES (:l, :f, :t, :c, :e)")
         .param("l", loanId).param("f", moved.get(0)).param("t", to.name()).param("c", cause).param("e", eventId)
         .update();
+    log.info("loan transition loanId={} from={} to={} cause={}", loanId, moved.get(0), to, cause);
     evictAfterCommit(loanId);
     return Optional.of(LoanStatus.valueOf(moved.get(0)));
   }

@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 @Tag("BR-10")
+@Tag("T-04")
 class IdempotencyConcurrencyIT extends LoanITBase {
 
   protected <T> List<T> parallel(List<Callable<T>> tasks) throws Exception {

@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 
 @Tag("BR-04")
 @Tag("BR-05")
+@Tag("T-04")
 class DecisionConcurrencyIT extends ApprovalITSupport {
 
   @Test
@@ -82,6 +83,19 @@ class DecisionConcurrencyIT extends ApprovalITSupport {
         loanId.toString(), "%" + note + "%")).isZero();
     assertThat(count("SELECT count(*) FROM outbox_event WHERE message_key = ? AND event_type = 'ApprovalRejected' "
         + "AND payload LIKE '%\"rejectReasonCode\":\"POLICY\"%'", loanId.toString())).isEqualTo(1);
+  }
+
+  @Test
+  void decisionEventCarriesTheTraceIdOfTheScoringEventThatQueuedTheLoan() {
+    UUID loanId = UUID.randomUUID();
+    var scored = scoringCompleted(loanId, UUID.randomUUID(), 640, "ELIGIBLE");
+    send(scored);
+    org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(30)).until(() -> entryState(loanId) != null);
+    LOAN.set(loanId, "WAITING_APPROVAL");
+    assertThat(decide(officer1(), loanId, approve()).status()).isEqualTo(200);
+    String payload = jdbc.sql("SELECT payload FROM outbox_event WHERE message_key = :k AND event_type = 'ApprovalApproved'")
+        .param("k", loanId.toString()).query(String.class).single();
+    assertThat(codec.parse(payload).traceId()).isEqualTo(scored.traceId());
   }
 
   @Test

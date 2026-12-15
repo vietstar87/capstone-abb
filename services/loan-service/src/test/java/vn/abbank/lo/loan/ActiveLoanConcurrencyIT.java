@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 @Tag("BR-03")
+@Tag("T-04")
 class ActiveLoanConcurrencyIT extends LoanITBase {
 
   private List<Resp> parallelSubmits(int n) throws Exception {

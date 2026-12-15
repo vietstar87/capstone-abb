@@ -45,6 +45,7 @@ Khớp bảng trong spec; `WAITING_APPROVAL → FAILED` chỉ phát sinh từ `A
 ## Approval (`approval_svc`)
 
 `approval_queue_entry`: `loan_id uuid PK`, `customer_id`, `amount`, `term_months`, `purpose`, `declared_monthly_income`, `score int`, `band text`, `state text CHECK IN ('QUEUED','DECIDED','ENQUEUE_FAILED','VOID')`, `queued_at`. `VOID` đánh dấu hồ sơ Loan báo đã huỷ hoặc `FAILED` (không hiển thị, không quyết định được).
+- `approval_queue_entry.trace_id varchar(64) null`: traceId của `ScoringCompleted` đã đưa hồ sơ vào hàng chờ; event quyết định mang lại traceId gốc này (NFR-06).
 - `approval_decision`: `loan_id uuid PK/UNIQUE FK`, `outcome text CHECK IN ('APPROVED','REJECTED')`, `decided_by uuid` (= `sub` của nhân viên), `decided_at`, `reject_reason_code text CHECK IN ('INSUFFICIENT_INCOME','HIGH_DEBT_RATIO','INCOMPLETE_INFORMATION','POLICY','OTHER')`, `internal_note text null`, `CHECK ((outcome='REJECTED') = (reject_reason_code IS NOT NULL))`. Chỉ `reject_reason_code` đi ra khỏi Approval (event, thông báo); `internal_note` không bao giờ rời Approval và không hiện cho khách hàng (BR-09, vì nhân viên thấy điểm).
 - Quyết định chạy: `UPDATE approval_queue_entry SET state='DECIDED' WHERE loan_id=? AND state='QUEUED'`, rồi `INSERT approval_decision` cùng giao dịch; thua → `409`. (BR-04, BR-05 vì quyết định không đổi, FR-022a.)
 

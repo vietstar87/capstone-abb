@@ -22,16 +22,29 @@ public class OutboxTestListener implements DeadLetterHook {
   public static final AtomicInteger HOOK_CALLS = new AtomicInteger();
   public static final Set<UUID> FAIL_FOR = ConcurrentHashMap.newKeySet();
 
-  private final EnvelopeProcessor processor;
+  /** Artificial handler duration, to hold a message in flight (graceful shutdown test). */
+  public static volatile long DELAY_MS = 0;
 
-  public OutboxTestListener(EnvelopeProcessor processor) {
+  private final EnvelopeProcessor processor;
+  private final String group;
+
+  public OutboxTestListener(EnvelopeProcessor processor,
+      @org.springframework.beans.factory.annotation.Value("${spring.kafka.consumer.group-id}") String group) {
     this.processor = processor;
+    this.group = group;
   }
 
-  @KafkaListener(id = "common-test-listener", topics = "loan-applications")
+  @KafkaListener(id = "common-test-listener", groupId = "${spring.kafka.consumer.group-id}", idIsGroup = false, topics = "loan-applications")
   public void on(ConsumerRecord<String, String> record, Acknowledgment ack) {
-    processor.process(record, ack, "common-test", Set.of("LoanSubmitted"), (EventEnvelope e) -> {
+    processor.process(record, ack, group, Set.of("LoanSubmitted"), (EventEnvelope e) -> {
       ATTEMPTS.incrementAndGet();
+      if (DELAY_MS > 0) {
+        try {
+          Thread.sleep(DELAY_MS);
+        } catch (InterruptedException ie) {
+          Thread.currentThread().interrupt();
+        }
+      }
       if (FAIL_FOR.contains(e.aggregateId())) {
         throw new IllegalStateException("boom");
       }
@@ -49,5 +62,6 @@ public class OutboxTestListener implements DeadLetterHook {
     ATTEMPTS.set(0);
     HOOK_CALLS.set(0);
     FAIL_FOR.clear();
+    DELAY_MS = 0;
   }
 }

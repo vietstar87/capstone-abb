@@ -14,6 +14,7 @@ import vn.abbank.lo.common.test.TokenFactory;
 @Tag("BR-02")
 @Tag("BR-08")
 @Tag("BR-09")
+@Tag("T-05")
 class SubmitLoanIT extends LoanITBase {
 
   private void expectField(String body, String field) {

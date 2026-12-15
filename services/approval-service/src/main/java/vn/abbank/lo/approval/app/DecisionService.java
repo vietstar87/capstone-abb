@@ -105,7 +105,8 @@ public class DecisionService {
       store.insertDecision(loanId, outcome, officer, decidedAt, reason, request.note());
       outbox.write(ScoringResultsConsumer.DECISIONS_TOPIC, event(entry, officer, request, decidedAt));
     });
-    log.info("loan {} {} by {}", loanId, outcome, officer);
+    log.info("decision recorded loanId={} outcome={} loanTraceId={}", loanId, outcome,
+        store.traceId(loanId).orElse("n/a"));
     return new Decision(loanId, outcome, reason, officer, decidedAt);
   }
 
@@ -126,7 +127,11 @@ public class DecisionService {
     if (request.outcome() == Outcome.REJECTED) {
       p.put("rejectReasonCode", request.reasonCode().name());
     }
-    String trace = MDC.get("traceId");
+    // the loan's original trace, so Disbursement/Notification logs join the same journey (NFR-06)
+    String trace = store.traceId(entry.loanId()).orElse(null);
+    if (trace == null) {
+      trace = MDC.get("traceId");
+    }
     if (trace == null) {
       trace = UUID.randomUUID().toString().replace("-", "");
     }

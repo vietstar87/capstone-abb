@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: approval-004-queue-trace-id
+      author: loan-origination
+      changes:
+        - addColumn:
+            tableName: approval_queue_entry
+            columns:
+              - column: { name: trace_id, type: varchar(64) }

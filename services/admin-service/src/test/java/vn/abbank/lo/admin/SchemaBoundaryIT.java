@@ -27,6 +27,7 @@ import vn.abbank.lo.common.test.InfraTestBase;
  * and views, and must not be able to rewrite the two immutable logs.
  */
 @Tag("BR-11")
+@Tag("T-03")
 class SchemaBoundaryIT {
 
   private static final List<String> SERVICES =

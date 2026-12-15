@@ -16,6 +16,7 @@ import vn.abbank.lo.admin.KeycloakTestAdmin.Account;
 /** BR-07 line 1 (Admin, at grant time) and BR-06; T-04 parallel grants of OFFICER and ADMIN to the same user. */
 @Tag("BR-07")
 @Tag("BR-06")
+@Tag("T-04")
 class RoleGrantConcurrencyIT extends AdminITSupport {
 
   private static String roleBody(String role) {

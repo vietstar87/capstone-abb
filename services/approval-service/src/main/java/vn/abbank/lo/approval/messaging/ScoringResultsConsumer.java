@@ -23,6 +23,8 @@ import vn.abbank.lo.common.outbox.OutboxWriter;
 @Component
 public class ScoringResultsConsumer {
 
+  private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ScoringResultsConsumer.class);
+
   /** Inbox consumer name; equals the consumer group so dead-letter replay finds the DEAD_LETTERED row. */
   static final String CONSUMER = "approval-service";
 
@@ -53,7 +55,8 @@ public class ScoringResultsConsumer {
         p.get("purpose").asText(), p.get("declaredMonthlyIncome").asLong(), p.get("score").asInt(),
         p.get("band").asText(), queuedAt);
     // ON CONFLICT guards a second ScoringCompleted with a different eventId; only a new row announces ApprovalQueued.
-    if (store.insertQueued(entry)) {
+    if (store.insertQueued(entry, event.traceId())) {
+      log.info("queue entry created loanId={} band={}", loanId, entry.band());
       ObjectNode out = mapper.createObjectNode();
       out.put("loanId", loanId.toString());
       out.put("customerId", customerId.toString());

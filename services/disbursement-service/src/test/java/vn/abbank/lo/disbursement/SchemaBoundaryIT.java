@@ -28,6 +28,7 @@ import vn.abbank.lo.common.test.InfraTestBase;
  * service's schema, whether by plain access, JOIN or view.
  */
 @Tag("BR-11")
+@Tag("T-03")
 class SchemaBoundaryIT {
 
   private static final String SVC = "disbursement";

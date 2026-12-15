@@ -50,3 +50,7 @@ Kết quả: `e2e/target/cucumber-report/index.html`; khi fail có thêm `e2e/ta
 | NT-17 | `psql` bằng role `loan_app`, `SELECT` từ `customer_svc.customer` | `permission denied` |
 
 Bảng truy vết BR/NFR/T/NT → test: `docs/traceability.md`.
+
+## Port conflicts
+
+If host port 8081 is taken, set `CUSTOMER_HOST_PORT=18081` in `deploy/.env` and `E2E_CUSTOMER_URL=http://localhost:18081` for the E2E run. The Compose project is named `abbank-lo-capstone` so its volumes never collide with other stacks.

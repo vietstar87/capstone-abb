@@ -25,8 +25,11 @@ export const appConfig: ApplicationConfig = {
     provideOAuthClient(),
     { provide: OAuthStorage, useFactory: () => new MemoryOAuthStorage() },
     provideAppInitializer(async () => {
-      await inject(RuntimeConfigService).load();
-      await inject(AuthService).init();
+      // inject() is only valid synchronously: resolve both services before the first await
+      const config = inject(RuntimeConfigService);
+      const auth = inject(AuthService);
+      await config.load();
+      await auth.init();
     }),
   ],
 };

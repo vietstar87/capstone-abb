@@ -15,6 +15,7 @@ import vn.abbank.lo.common.kafka.AtomicDeadLetterRecoverer;
 /** Loan is the sole authority of FAILED; signals only count when the conditional update wins (BR-13, BR-14). */
 @Tag("BR-14")
 @Tag("BR-13")
+@Tag("T-02")
 class FailureAuthorityIT extends LoanITBase {
 
   @Autowired AtomicDeadLetterRecoverer recoverer;

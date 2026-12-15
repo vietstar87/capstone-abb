@@ -35,6 +35,7 @@ import vn.abbank.lo.common.testconfig.TestKafkaConfig;
 @SpringBootTest(classes = CommonTestApplication.class)
 @Import(TestKafkaConfig.class)
 @Tag("BR-11")
+@Tag("T-01")
 public class OutboxInboxIT {
 
   @DynamicPropertySource

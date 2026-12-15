@@ -7,5 +7,4 @@ debai/
 specs/
 .env
 deploy/.env
-e2e/
 *.png

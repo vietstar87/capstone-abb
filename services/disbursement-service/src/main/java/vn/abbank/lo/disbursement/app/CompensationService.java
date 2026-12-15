@@ -3,6 +3,8 @@ package vn.abbank.lo.disbursement.app;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,6 +19,8 @@ import vn.abbank.lo.common.outbox.OutboxWriter;
  */
 @Service
 public class CompensationService {
+
+  private static final Logger log = LoggerFactory.getLogger(CompensationService.class);
 
   public static final String TOPIC = "disbursements";
   static final String PRODUCER = "disbursement-service";
@@ -64,6 +68,7 @@ public class CompensationService {
       c.put("loanId", loanId.toString()).put("customerId", customerId.toString())
           .put("compensatedAt", now.toString()).put("simulated", true);
       outbox.write(TOPIC, EventEnvelope.of("DisbursementCompensated", loanId, PRODUCER, traceId, c));
+      log.info("disbursement failed and compensated (SIMULATED) loanId={}", loanId);
     }
     return inserted == 1;
   }

@@ -35,6 +35,7 @@ public class SubmitLoanService {
 
   public record Result(LoanView loan, boolean created) {}
 
+  private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SubmitLoanService.class);
   private static final Pattern KEY = Pattern.compile("[A-Za-z0-9_-]{16,64}");
   private static final String UQ_ACTIVE = "uq_loan_one_active";
 
@@ -93,6 +94,7 @@ public class SubmitLoanService {
       }
       throw ex;
     }
+    log.info("loan accepted loanId={} status=PENDING", loanId);
     return new Result(queries.load(loanId), true);
   }
 

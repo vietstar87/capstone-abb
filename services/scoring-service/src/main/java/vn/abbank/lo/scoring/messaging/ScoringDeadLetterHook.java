@@ -24,6 +24,8 @@ public class ScoringDeadLetterHook implements DeadLetterHook {
   /** 1 attempt + 4 retries (research A2). */
   static final int ATTEMPTS = 5;
 
+  private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ScoringDeadLetterHook.class);
+
   private final JdbcClient jdbc;
   private final OutboxWriter outbox;
   private final EnvelopeCodec codec;
@@ -70,6 +72,18 @@ public class ScoringDeadLetterHook implements DeadLetterHook {
     String correlation = envelope.map(EventEnvelope::correlationId).orElse(loanId.toString());
     outbox.write("scoring-results", new EventEnvelope(UUID.randomUUID(), "ScoringFailed", 1, now, traceId,
         correlation, loanId, "scoring-service", payload));
+    // The recoverer runs outside EnvelopeProcessor, so bind the envelope's traceId for this log line.
+    String previous = MDC.get("traceId");
+    MDC.put("traceId", traceId);
+    try {
+      log.info("ScoringFailed emitted loanId={} attempts={}", loanId, ATTEMPTS);
+    } finally {
+      if (previous == null) {
+        MDC.remove("traceId");
+      } else {
+        MDC.put("traceId", previous);
+      }
+    }
   }
 
   private static UUID loanId(ConsumerRecord<String, String> record, Optional<EventEnvelope> envelope) {

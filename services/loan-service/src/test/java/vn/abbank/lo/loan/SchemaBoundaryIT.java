@@ -23,6 +23,7 @@ import vn.abbank.lo.loan.support.RoleBasedPostgres;
  * loan_migrator against the other services' schemas.
  */
 @Tag("BR-11")
+@Tag("T-03")
 class SchemaBoundaryIT {
 
   private static final String PERMISSION_DENIED = "42501";

@@ -29,6 +29,7 @@ import vn.abbank.lo.common.test.InfraTestBase;
  * attempts. Passwords below are test values only.
  */
 @Tag("BR-11")
+@Tag("T-03")
 class SchemaBoundaryIT {
 
   private static final String SVC = "scoring";

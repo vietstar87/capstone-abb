@@ -65,5 +65,6 @@ public class DisbursementService {
         .put("disbursedAt", Instant.now().toString()).put("simulated", true);
     outbox.write(CompensationService.TOPIC,
         EventEnvelope.of("DisbursementSucceeded", loanId, CompensationService.PRODUCER, event.traceId(), out));
+    log.info("disbursement succeeded (SIMULATED) loanId={}", loanId);
   }
 }

@@ -26,6 +26,7 @@ import vn.abbank.lo.common.test.TestEvents;
  * broker disappears right after the failure is recorded.
  */
 @Tag("BR-14")
+@Tag("T-02")
 class DeadLetterFlowIT extends ScoringITBase {
 
   private EventEnvelope forcedFailure(UUID loan) {

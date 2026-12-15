@@ -1,7 +1,7 @@
 # Loan Origination - Docker Compose.
 # Run `scripts/init-env.sh` first (generates deploy/.env), then:
 #   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
-name: loan-origination
+name: abbank-lo-capstone
 
 services:
   # ---------------------------------------------------------------- infrastructure
@@ -165,7 +165,7 @@ services:
       SPRING_PROFILES_ACTIVE: sim
       CUSTOMER_SERVICE_CLIENT_SECRET: ${CUSTOMER_SERVICE_CLIENT_SECRET:?}
     ports:
-      - "8081:8081"
+      - "${CUSTOMER_HOST_PORT:-8081}:8081"
     depends_on:
       postgres:
         condition: service_healthy
@@ -434,7 +434,7 @@ services:
     environment:
       OIDC_ISSUER: http://localhost:8080/realms/loan
       OIDC_CLIENT_ID: spa
-      API_CUSTOMER: http://localhost:8081
+      API_CUSTOMER: http://localhost:${CUSTOMER_HOST_PORT:-8081}
       API_LOAN: http://localhost:8082
       API_SCORING: http://localhost:8083
       API_APPROVAL: http://localhost:8084
@@ -447,7 +447,7 @@ services:
       keycloak:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:4200/ >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4200/ >/dev/null || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 10

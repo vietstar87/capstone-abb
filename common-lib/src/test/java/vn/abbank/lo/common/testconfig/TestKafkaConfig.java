@@ -1,4 +1,4 @@
-package vn.abbank.lo.common.test;
+package vn.abbank.lo.common.testconfig;
 
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.boot.test.context.TestConfiguration;

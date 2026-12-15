@@ -25,6 +25,7 @@ import vn.abbank.lo.common.test.TokenFactory;
 /** Real Keycloak, real JWKS validation (T-01: no mocked decoder). Service audience under test: loan-service. */
 @SpringBootTest(classes = CommonTestApplication.class, webEnvironment = WebEnvironment.RANDOM_PORT)
 @Tag("BR-06")
+@Tag("T-01")
 class SecurityChainsIT {
 
   @DynamicPropertySource

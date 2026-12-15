@@ -108,6 +108,7 @@ public class LoanApplicationsConsumer {
         .put("score", r.score()).put("band", r.band().name()).put("rulesetVersion", r.rulesetVersion())
         .put("assessedAt", assessedAt.toString()).put("amount", amount).put("termMonths", termMonths)
         .put("purpose", p.get("purpose").asText()).put("declaredMonthlyIncome", income);
+    log.info("assessment stored loanId={} band={} rulesetVersion={}", loanId, r.band(), r.rulesetVersion());
     outbox.write(TOPIC_OUT, new EventEnvelope(UUID.randomUUID(), "ScoringCompleted", 1, assessedAt,
         envelope.traceId(), envelope.correlationId(), loanId, "scoring-service", out));
   }

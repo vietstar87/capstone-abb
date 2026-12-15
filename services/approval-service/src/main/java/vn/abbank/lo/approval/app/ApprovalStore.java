@@ -25,14 +25,14 @@ public class ApprovalStore {
   }
 
   /** @return true when a new row was inserted, false when the loan was already queued. */
-  public boolean insertQueued(QueueEntry e) {
+  public boolean insertQueued(QueueEntry e, String traceId) {
     return jdbc.sql("INSERT INTO approval_queue_entry(loan_id, customer_id, amount, term_months, purpose, "
-            + "declared_monthly_income, score, band, state, queued_at) "
-            + "VALUES (:loan, :cust, :amount, :term, :purpose, :income, :score, :band, 'QUEUED', :queuedAt) "
+            + "declared_monthly_income, score, band, state, queued_at, trace_id) "
+            + "VALUES (:loan, :cust, :amount, :term, :purpose, :income, :score, :band, 'QUEUED', :queuedAt, :trace) "
             + "ON CONFLICT (loan_id) DO NOTHING")
         .param("loan", e.loanId()).param("cust", e.customerId()).param("amount", e.amount())
         .param("term", e.termMonths()).param("purpose", e.purpose()).param("income", e.declaredMonthlyIncome())
-        .param("score", e.score()).param("band", e.band())
+        .param("trace", traceId).param("score", e.score()).param("band", e.band())
         .param("queuedAt", OffsetDateTime.ofInstant(e.queuedAt(), java.time.ZoneOffset.UTC))
         .update() == 1;
   }
@@ -45,6 +45,11 @@ public class ApprovalStore {
   public Optional<QueueEntry> find(UUID loanId) {
     return jdbc.sql("SELECT " + ENTRY_COLS + " FROM approval_queue_entry WHERE loan_id = :id")
         .param("id", loanId).query(ApprovalStore::entry).optional();
+  }
+
+  public Optional<String> traceId(UUID loanId) {
+    return jdbc.sql("SELECT trace_id FROM approval_queue_entry WHERE loan_id = :id").param("id", loanId)
+        .query(String.class).optional();
   }
 
   public Optional<String> state(UUID loanId) {

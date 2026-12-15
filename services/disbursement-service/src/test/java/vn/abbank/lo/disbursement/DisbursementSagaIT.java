@@ -48,6 +48,7 @@ import vn.abbank.lo.disbursement.app.CompensationService;
 @Tag("BR-15")
 @Tag("BR-16")
 @Tag("BR-11")
+@Tag("T-02")
 class DisbursementSagaIT {
 
   private static final ObjectMapper M = new ObjectMapper();

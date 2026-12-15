@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 /** BR-12 / BR-13: cancel and ScoringCompleted truly in parallel, exactly one wins, the loser is explicit. */
 @Tag("BR-12")
 @Tag("BR-13")
+@Tag("T-04")
 class CancelRaceIT extends LoanITBase {
 
   @Test
