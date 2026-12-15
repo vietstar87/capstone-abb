@@ -207,7 +207,7 @@ Người vận hành khởi động toàn hệ thống bằng một lệnh, mọ
 **Phê duyệt**
 
 - **FR-017**: Cả ba khung điểm MUST vào cùng một hàng chờ chung; hệ thống MUST NOT tự duyệt hay tự từ chối.
-- **FR-018**: Approval Officer MUST xem được hàng chờ và phê duyệt hoặc từ chối; từ chối MUST có lý do; hệ thống MUST ghi người quyết định, thời điểm, lý do.
+- **FR-018**: Approval Officer MUST xem được hàng chờ và phê duyệt hoặc từ chối; từ chối MUST có lý do theo danh mục cố định (mã lý do) và có thể kèm ghi chú nội bộ; hệ thống MUST ghi người quyết định, thời điểm, mã lý do. Khách hàng MUST chỉ thấy mã lý do hiển thị (không thấy ghi chú nội bộ), để không lộ điểm tín dụng (BR-09). Nhân viên MUST NOT quyết định hồ sơ của chính mình.
 - **FR-019**: Mỗi hồ sơ MUST có đúng một quyết định cuối cùng; bên thua tranh chấp MUST nhận lỗi "đã được xử lý" (BR-04).
 - **FR-020**: Hồ sơ đã bị từ chối MUST NOT được phê duyệt lại (BR-05).
 - **FR-021**: Chỉ người có quyền phê duyệt MUST quyết định được; quyền quản trị MUST NOT bao hàm quyền phê duyệt (BR-06).
@@ -282,7 +282,7 @@ Tranh chấp `FAILED` và quyết định phê duyệt (cùng tính chất BR-13
 - **Khách hàng**: liên kết với danh tính đăng nhập, họ tên, email, điện thoại, trạng thái hoạt động.
 - **Hồ sơ vay**: mã hồ sơ, khách hàng, số tiền, thời hạn, mục đích, thu nhập, trạng thái, thời điểm tạo, lịch sử chuyển trạng thái.
 - **Đánh giá tín dụng**: hồ sơ, điểm, khung điểm, thời điểm, phiên bản bộ quy tắc; bất biến và ẩn với khách hàng.
-- **Quyết định phê duyệt**: hồ sơ, kết quả, người quyết định, thời điểm, lý do từ chối; duy nhất cho mỗi hồ sơ.
+- **Quyết định phê duyệt**: hồ sơ, kết quả, người quyết định, thời điểm, mã lý do từ chối (danh mục cố định), ghi chú nội bộ; duy nhất cho mỗi hồ sơ.
 - **Giải ngân**: hồ sơ, kết quả (thành công, thất bại, đã bù trừ), thời điểm; tối đa một cho mỗi hồ sơ.
 - **Thông báo**: người nhận, hồ sơ, loại, nội dung, thời điểm, đã đọc hay chưa.
 - **Tổng hợp hồ sơ (Admin)**: bản tổng hợp hồ sơ toàn hệ thống, đủ để xem khi service khác chết.
