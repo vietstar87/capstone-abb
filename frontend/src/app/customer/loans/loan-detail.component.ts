@@ -3,12 +3,13 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } fro
 import { RouterLink } from '@angular/router';
 import { Announcer } from '../../core/a11y/announcer.service';
 import { ApiError, describeError } from '../../core/http/api-error';
+import { ConfirmDialogComponent } from '../../core/a11y/confirm-dialog.component';
 import { LoanApi } from './loan.api';
-import { CANCELLABLE, Loan, formatVnd, statusLabel } from './loan.models';
+import { Loan, canCancelLoan, formatVnd, statusLabel } from './loan.models';
 
 @Component({
   selector: 'app-loan-detail',
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p><a routerLink="/customer/loans" data-testid="loan-back-link">← Danh sách hồ sơ</a></p>
@@ -42,9 +43,17 @@ import { CANCELLABLE, Loan, formatVnd, statusLabel } from './loan.models';
         </ol>
       }
       @if (canCancel(l)) {
-        <button type="button" (click)="cancel(l)" [disabled]="busy()" data-testid="loan-cancel-button">
+        <button type="button" (click)="confirming.set(true)" [disabled]="busy()" data-testid="loan-cancel-button">
           Huỷ hồ sơ
         </button>
+      }
+      @if (l.status === 'APPROVED') {
+        <p><a [routerLink]="['/customer/loans', l.id, 'disbursement']" data-testid="loan-disbursement-link">Xem kết quả giải ngân</a></p>
+      }
+      @if (confirming()) {
+        <app-confirm-dialog title="Huỷ hồ sơ vay?" message="Bạn có chắc muốn huỷ hồ sơ này? Thao tác không thể hoàn tác."
+                            confirmLabel="Huỷ hồ sơ" testId="loan-cancel-dialog" [busy]="busy()"
+                            (confirmed)="cancel(l)" (dismissed)="confirming.set(false)" />
       }
     }
   `,
@@ -56,6 +65,7 @@ export class LoanDetailComponent implements OnInit {
   readonly loan = signal<Loan | null>(null);
   readonly loading = signal(true);
   readonly busy = signal(false);
+  readonly confirming = signal(false);
   readonly error = signal<string | null>(null);
   readonly actionError = signal<string | null>(null);
   readonly vnd = formatVnd;
@@ -66,7 +76,7 @@ export class LoanDetailComponent implements OnInit {
   }
 
   canCancel(l: Loan): boolean {
-    return CANCELLABLE.includes(l.status);
+    return canCancelLoan(l.status);
   }
 
   load(): void {
@@ -91,11 +101,13 @@ export class LoanDetailComponent implements OnInit {
       next: (updated) => {
         this.loan.set(updated);
         this.busy.set(false);
+        this.confirming.set(false);
         this.announcer.announce('Đã huỷ hồ sơ.');
       },
       error: (e: ApiError) => {
         this.actionError.set(describeError(e));
         this.busy.set(false);
+        this.confirming.set(false);
         this.announcer.announce(describeError(e), 'assertive');
         if (e.status === 409) this.load();
       },

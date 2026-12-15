@@ -585,7 +585,8 @@
         "roles": [
           "manage-users",
           "query-users",
-          "view-users"
+          "view-users",
+          "view-realm"
         ]
       },
       {
@@ -644,7 +645,8 @@
         "realm-management": [
           "manage-users",
           "query-users",
-          "view-users"
+          "view-users",
+          "view-realm"
         ]
       }
     },

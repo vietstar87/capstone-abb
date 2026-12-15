@@ -1,0 +1,34 @@
+databaseChangeLog:
+  - changeSet:
+      id: disbursement-001-disbursement
+      author: loan-origination
+      changes:
+        - createTable:
+            tableName: disbursement
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false, primaryKeyName: pk_disbursement } }
+              - column: { name: loan_id, type: uuid, constraints: { nullable: false, unique: true, uniqueConstraintName: uq_disbursement_loan_id } }
+              - column: { name: customer_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: amount, type: bigint, constraints: { nullable: false } }
+              - column: { name: status, type: varchar(20), constraints: { nullable: false } }
+              - column: { name: failure_reason, type: varchar(500) }
+              - column: { name: simulated, type: boolean, defaultValueBoolean: true, constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+        - sql:
+            sql: >-
+              ALTER TABLE disbursement
+              ADD CONSTRAINT ck_disbursement_status CHECK (status IN ('PROCESSING','SUCCEEDED','FAILED','COMPENSATED')),
+              ADD CONSTRAINT ck_disbursement_amount CHECK (amount >= 0)
+        - sql:
+            sql: CREATE INDEX idx_disbursement_customer ON disbursement (customer_id)
+  - changeSet:
+      id: disbursement-002-compensation
+      author: loan-origination
+      changes:
+        - createTable:
+            tableName: disbursement_compensation
+            columns:
+              - column: { name: loan_id, type: uuid, constraints: { primaryKey: true, nullable: false, primaryKeyName: pk_disbursement_compensation, foreignKeyName: fk_compensation_disbursement, references: disbursement(loan_id) } }
+              - column: { name: compensated_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+              - column: { name: reason, type: varchar(500), constraints: { nullable: false } }

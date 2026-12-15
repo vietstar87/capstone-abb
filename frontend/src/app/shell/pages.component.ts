@@ -12,10 +12,3 @@ import { RouterLink } from '@angular/router';
   `,
 })
 export class ForbiddenComponent {}
-
-@Component({
-  selector: 'app-admin-placeholder',
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<h1>Khu vực quản trị</h1><p data-testid="admin-placeholder">Chức năng quản trị sẽ được bổ sung.</p>`,
-})
-export class AdminPlaceholderComponent {}

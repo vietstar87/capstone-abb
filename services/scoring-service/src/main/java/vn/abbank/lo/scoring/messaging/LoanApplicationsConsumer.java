@@ -21,7 +21,8 @@ import vn.abbank.lo.common.outbox.OutboxWriter;
 import vn.abbank.lo.scoring.domain.ScoringRules;
 
 /**
- * Reacts to {@code LoanSubmitted} only (other types on the topic are acknowledged and skipped by the processor).
+ * Reacts to {@code LoanSubmitted} only. {@code LoanCancelled} and {@code LoanFailed} (and any other type on the
+ * topic) are acknowledged without effect (DEBUG log); a cancelled or failed loan is never scored.
  * One transaction: inbox dedup, assessment insert, outbox {@code ScoringCompleted}. SIMULATED scoring (BR-17).
  * Redelivery safety is layered: inbox (BR-11) first, then {@code UNIQUE(loan_id)} on the assessment.
  */
@@ -36,6 +37,8 @@ public class LoanApplicationsConsumer {
   static final String LISTENER_ID = "scoring-loan-applications";
   static final String TOPIC_IN = "loan-applications";
   static final String TOPIC_OUT = "scoring-results";
+  /** Known events on the topic that Scoring deliberately ignores. */
+  static final Set<String> IGNORED = Set.of("LoanCancelled", "LoanFailed");
   private static final Logger log = LoggerFactory.getLogger(LoanApplicationsConsumer.class);
 
   private final EnvelopeProcessor processor;
@@ -55,6 +58,12 @@ public class LoanApplicationsConsumer {
 
   @KafkaListener(id = LISTENER_ID, topics = TOPIC_IN)
   public void onMessage(ConsumerRecord<String, String> record, Acknowledgment ack) {
+    String type = codec.parse(record.value()).eventType();
+    if (IGNORED.contains(type)) {
+      log.debug("ignoring {} on {} (key {}): Scoring only reacts to LoanSubmitted", type, record.topic(), record.key());
+      ack.acknowledge();
+      return;
+    }
     processor.process(record, ack, CONSUMER, Set.of("LoanSubmitted"), this::score);
   }
 

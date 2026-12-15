@@ -1,0 +1,128 @@
+databaseChangeLog:
+  - changeSet:
+      id: admin-001-loan-overview
+      author: loan-origination
+      changes:
+        - createTable:
+            tableName: loan_overview
+            columns:
+              - column: { name: loan_id, type: uuid, constraints: { primaryKey: true, nullable: false, primaryKeyName: pk_loan_overview } }
+              # nullable: an event of another topic may arrive before LoanSubmitted; later events fill the gaps
+              - column: { name: customer_id, type: uuid }
+              - column: { name: amount, type: bigint }
+              - column: { name: term_months, type: int }
+              - column: { name: status, type: varchar(20), constraints: { nullable: false } }
+              - column: { name: score, type: int }
+              - column: { name: band, type: varchar(20) }
+              - column: { name: decided_by, type: varchar(100) }
+              - column: { name: failure_claim, type: varchar(200) }
+              - column: { name: last_event_id, type: varchar(100) }
+              - column: { name: updated_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+        - sql:
+            sql: >-
+              ALTER TABLE loan_overview
+              ADD CONSTRAINT ck_loan_overview_status CHECK (status IN
+                ('PENDING','SCORING','WAITING_APPROVAL','APPROVED','REJECTED','CANCELLED','FAILED')),
+              ADD CONSTRAINT ck_loan_overview_band CHECK (band IS NULL OR band IN ('ELIGIBLE','MANUAL_REVIEW','NOT_ELIGIBLE'))
+        - sql:
+            sql: CREATE INDEX idx_loan_overview_updated ON loan_overview (updated_at DESC, loan_id)
+  - changeSet:
+      id: admin-002-permission-change-log
+      author: loan-origination
+      changes:
+        - createTable:
+            tableName: permission_change_log
+            columns:
+              - column: { name: id, type: bigint, autoIncrement: true, constraints: { primaryKey: true, nullable: false, primaryKeyName: pk_permission_change_log } }
+              - column: { name: actor, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: target_subject, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: action, type: varchar(10), constraints: { nullable: false } }
+              - column: { name: role, type: varchar(20) }
+              - column: { name: result, type: varchar(10), constraints: { nullable: false } }
+              - column: { name: reason, type: varchar(500) }
+              - column: { name: at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+        - sql:
+            sql: >-
+              ALTER TABLE permission_change_log
+              ADD CONSTRAINT ck_permission_log_action CHECK (action IN ('GRANT','REVOKE','CREATE','DISABLE')),
+              ADD CONSTRAINT ck_permission_log_result CHECK (result IN ('OK','REJECTED'))
+        - sql:
+            sql: CREATE INDEX idx_permission_log_target ON permission_change_log (target_subject, id DESC)
+  - changeSet:
+      id: admin-003-failed-event
+      author: loan-origination
+      changes:
+        - createTable:
+            tableName: failed_event
+            columns:
+              - column: { name: id, type: bigint, autoIncrement: true, constraints: { primaryKey: true, nullable: false, primaryKeyName: pk_failed_event } }
+              - column: { name: topic, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: partition, type: int, constraints: { nullable: false } }
+              - column: { name: kafka_offset, type: bigint, constraints: { nullable: false } }
+              - column: { name: event_id, type: uuid }
+              - column: { name: loan_id, type: uuid }
+              - column: { name: event_type, type: varchar(100) }
+              - column: { name: consumer_group, type: varchar(100), defaultValue: unknown, constraints: { nullable: false } }
+              # jsonb for display; raw_value keeps the original bytes so a replay republishes them unchanged
+              - column: { name: payload, type: jsonb, constraints: { nullable: false } }
+              - column: { name: raw_value, type: text, constraints: { nullable: false } }
+              - column: { name: message_key, type: varchar(100) }
+              - column: { name: headers, type: text }
+              - column: { name: exception, type: text, constraints: { nullable: false } }
+              - column: { name: seen_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+        - addUniqueConstraint:
+            tableName: failed_event
+            columnNames: topic, partition, kafka_offset
+            constraintName: uq_failed_event_coordinates
+  - changeSet:
+      id: admin-004-replay-log
+      author: loan-origination
+      changes:
+        - createTable:
+            tableName: replay_log
+            columns:
+              - column: { name: id, type: bigint, autoIncrement: true, constraints: { primaryKey: true, nullable: false, primaryKeyName: pk_replay_log } }
+              - column: { name: actor, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: failed_event_id, type: bigint, constraints: { nullable: false, foreignKeyName: fk_replay_log_failed_event, references: failed_event(id) } }
+              - column: { name: loan_id, type: uuid }
+              - column: { name: result, type: varchar(10), constraints: { nullable: false } }
+              - column: { name: reason, type: varchar(500) }
+              - column: { name: at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+        - sql:
+            sql: ALTER TABLE replay_log ADD CONSTRAINT ck_replay_log_result CHECK (result IN ('REPLAYED','REFUSED'))
+  - changeSet:
+      id: admin-005-logs-immutable
+      author: loan-origination
+      changes:
+        - sql:
+            splitStatements: false
+            sql: |
+              CREATE FUNCTION admin_log_immutable() RETURNS trigger AS $$
+              BEGIN
+                RAISE EXCEPTION '% is immutable (append-only log)', TG_TABLE_NAME;
+              END;
+              $$ LANGUAGE plpgsql;
+              CREATE TRIGGER trg_permission_change_log_immutable
+                BEFORE UPDATE OR DELETE ON permission_change_log
+                FOR EACH ROW EXECUTE FUNCTION admin_log_immutable();
+              CREATE TRIGGER trg_permission_change_log_no_truncate
+                BEFORE TRUNCATE ON permission_change_log
+                FOR EACH STATEMENT EXECUTE FUNCTION admin_log_immutable();
+              CREATE TRIGGER trg_replay_log_immutable
+                BEFORE UPDATE OR DELETE ON replay_log
+                FOR EACH ROW EXECUTE FUNCTION admin_log_immutable();
+              CREATE TRIGGER trg_replay_log_no_truncate
+                BEFORE TRUNCATE ON replay_log
+                FOR EACH STATEMENT EXECUTE FUNCTION admin_log_immutable();
+        # Second line: the app role never even holds UPDATE/DELETE on the logs (role exists only in the deployed database).
+        - sql:
+            splitStatements: false
+            sql: |
+              DO $$
+              BEGIN
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'admin_app') THEN
+                  EXECUTE 'REVOKE UPDATE, DELETE, TRUNCATE ON permission_change_log, replay_log FROM admin_app';
+                END IF;
+              END
+              $$;

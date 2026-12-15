@@ -62,3 +62,8 @@ export function formatVnd(n: number): string {
 }
 
 export const CANCELLABLE: readonly LoanStatus[] = ['PENDING', 'SCORING'];
+
+/** Cancel is offered only while the loan is still PENDING or SCORING (BR-03); there is no edit action anywhere. */
+export function canCancelLoan(status: LoanStatus): boolean {
+  return CANCELLABLE.includes(status);
+}

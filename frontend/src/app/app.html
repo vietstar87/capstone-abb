@@ -5,6 +5,12 @@
     @if (auth.isAuthenticated) {
       @if (auth.hasRole('CUSTOMER')) {
         <a routerLink="/customer/loans" routerLinkActive="active" data-testid="nav-customer">Hồ sơ của tôi</a>
+        <a routerLink="/customer/notifications" routerLinkActive="active" data-testid="nav-notifications"
+           [attr.aria-label]="'Thông báo, ' + badgeLabel(notifications.unread())">Thông báo
+          @if (notifications.unread() > 0) {
+            <span class="badge" aria-hidden="true" data-testid="nav-notifications-badge">{{ badgeText(notifications.unread()) }}</span>
+          }
+        </a>
       }
       @if (auth.hasRole('OFFICER')) {
         <a routerLink="/staff/approval" routerLinkActive="active" data-testid="nav-staff">Duyệt hồ sơ</a>

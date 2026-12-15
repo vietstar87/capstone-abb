@@ -20,8 +20,10 @@ import vn.abbank.lo.common.event.EventEnvelope;
 @TestConfiguration
 public class LoanTestConfig {
 
+  @Bean NewTopic loanApplications() { return new NewTopic("loan-applications", 1, (short) 1); }
   @Bean NewTopic scoringResults() { return new NewTopic("scoring-results", 1, (short) 1); }
   @Bean NewTopic approvalDecisions() { return new NewTopic("approval-decisions", 1, (short) 1); }
+  @Bean NewTopic disbursements() { return new NewTopic("disbursements", 1, (short) 1); }
   @Bean NewTopic scoringResultsDlt() { return new NewTopic("scoring-results.DLT", 1, (short) 1); }
 
   @Bean FakeScoring fakeScoring(KafkaTemplate<String, String> kafka, EnvelopeCodec codec) {

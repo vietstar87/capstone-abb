@@ -89,7 +89,7 @@ class RedeliveryIT extends ApprovalITSupport {
 
     await().atMost(Duration.ofSeconds(60)).until(() -> inboxHas(e));
     assertThat(inboxOutcome(e)).isEqualTo("DEAD_LETTERED");
-    assertThat(queueRows(loanId)).isZero();
+    assertThat(entryState(loanId)).isEqualTo("ENQUEUE_FAILED");
     assertThat(count("SELECT count(*) FROM outbox_event WHERE message_key = ? AND event_type = 'ApprovalEnqueueFailed' "
         + "AND topic = 'approval-decisions'", loanId.toString())).isEqualTo(1);
     assertThat(count("SELECT count(*) FROM outbox_event WHERE message_key = ? AND topic = 'scoring-results.DLT'",

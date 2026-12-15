@@ -15,7 +15,8 @@ import vn.abbank.lo.common.outbox.OutboxWriter;
 
 /**
  * Runs inside the atomic recoverer transaction (research B3b): a {@code LoanSubmitted} that exhausted its retries
- * becomes {@code scoring_failure} (ON CONFLICT DO NOTHING) plus outbox {@code ScoringFailed}, emitted at most once.
+ * becomes {@code scoring_failure} (ON CONFLICT DO NOTHING, data-model.md {@code scoring_failure.loan_id}) plus outbox
+ * {@code ScoringFailed}, emitted at most once. A loan that already has an assessment is never marked failed.
  */
 @Component
 public class ScoringDeadLetterHook implements DeadLetterHook {

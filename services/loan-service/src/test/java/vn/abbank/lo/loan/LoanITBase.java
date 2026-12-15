@@ -80,13 +80,27 @@ public abstract class LoanITBase {
 
   @BeforeEach
   void resetState() {
-    jdbc.sql("TRUNCATE loan_status_history, idempotency_key, loan_event_rejection, loan_timeline_note, loan, "
-        + "outbox_event, inbox_event").update();
+    truncateAll();
     redisTemplate.execute((org.springframework.data.redis.core.RedisCallback<Object>) c -> {
       c.serverCommands().flushAll();
       return null;
     });
     CustomerStub.get().reset();
+  }
+
+  /** The outbox relay and consumers keep touching these tables, so a TRUNCATE can lose a deadlock: retry it. */
+  private void truncateAll() {
+    for (int attempt = 1; ; attempt++) {
+      try {
+        jdbc.sql("TRUNCATE loan_status_history, idempotency_key, loan_event_rejection, loan_timeline_note, loan, "
+            + "outbox_event, inbox_event").update();
+        return;
+      } catch (org.springframework.dao.PessimisticLockingFailureException e) {
+        if (attempt >= 5) {
+          throw e;
+        }
+      }
+    }
   }
 
   // ---- tokens -------------------------------------------------------------------------------------------------
@@ -226,6 +240,46 @@ public abstract class LoanITBase {
     }
     return EventEnvelope.of(approved ? "ApprovalApproved" : "ApprovalRejected", loanId, "approval-service",
         "trace-" + loanId, p);
+  }
+
+  /** ScoringFailed (scoring-results) or ApprovalEnqueueFailed (approval-decisions): schema-valid failure signal. */
+  protected EventEnvelope failureSignal(String type, UUID loanId) {
+    ObjectNode p = codec.mapper().createObjectNode();
+    p.put("loanId", loanId.toString());
+    p.put("reason", "test: exhausted");
+    p.put("attempts", 5);
+    p.put("failedAt", Instant.now().toString());
+    return EventEnvelope.of(type, loanId, type.startsWith("Scoring") ? "scoring-service" : "approval-service",
+        "trace-" + loanId, p);
+  }
+
+  protected EventEnvelope disbursement(String type, UUID loanId) {
+    ObjectNode p = codec.mapper().createObjectNode();
+    p.put("loanId", loanId.toString());
+    p.put("customerId", customerId().toString());
+    String now = Instant.now().toString();
+    switch (type) {
+      case "DisbursementSucceeded" -> p.put("amount", 15_000_000L).put("disbursedAt", now);
+      case "DisbursementFailed" -> p.put("amount", 15_000_000L).put("reason", "test").put("failedAt", now);
+      default -> p.put("compensatedAt", now);
+    }
+    p.put("simulated", true);
+    return EventEnvelope.of(type, loanId, "disbursement-service", "trace-" + loanId, p);
+  }
+
+  protected long outboxEvents(UUID loanId, String eventType) {
+    return count("SELECT count(*) FROM outbox_event WHERE message_key = ? AND event_type = ?", loanId.toString(),
+        eventType);
+  }
+
+  protected Resp cancel(UUID id) {
+    return send("POST", "/api/v1/loans/" + id + "/cancel", customerToken(), null, null);
+  }
+
+  /** Frees the customer's active-loan slot after a test loan so the same customer can submit again. */
+  protected void detachFromCustomer(UUID loanId) {
+    jdbc.sql("UPDATE loan SET customer_id = :c WHERE id = :i").param("c", UUID.randomUUID()).param("i", loanId)
+        .update();
   }
 
   protected void publish(String topic, EventEnvelope e, String... headers) {

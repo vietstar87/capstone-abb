@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import vn.abbank.lo.common.error.ApiException;
+import vn.abbank.lo.loan.app.CancelLoanService;
 import vn.abbank.lo.loan.app.LoanQueryService;
 import vn.abbank.lo.loan.app.SubmitLoanService;
 
@@ -23,10 +24,12 @@ public class LoanController {
 
   private final SubmitLoanService submit;
   private final LoanQueryService queries;
+  private final CancelLoanService cancel;
 
-  public LoanController(SubmitLoanService submit, LoanQueryService queries) {
+  public LoanController(SubmitLoanService submit, LoanQueryService queries, CancelLoanService cancel) {
     this.submit = submit;
     this.queries = queries;
+    this.cancel = cancel;
   }
 
   @PostMapping("/api/v1/loans")
@@ -49,5 +52,11 @@ public class LoanController {
     UUID me = UUID.fromString(jwt.getSubject());
     return queries.detail(id).filter(v -> v.customerId().equals(me))
         .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy hồ sơ"));
+  }
+
+  /** Cancel own loan while PENDING/SCORING; 409 LOAN_NOT_CANCELLABLE otherwise (404 for someone else's loan). */
+  @PostMapping("/api/v1/loans/{id}/cancel")
+  public LoanView cancel(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+    return cancel.cancel(UUID.fromString(jwt.getSubject()), id);
   }
 }
