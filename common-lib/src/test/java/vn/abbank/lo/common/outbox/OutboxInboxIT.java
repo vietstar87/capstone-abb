@@ -30,7 +30,7 @@ import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.test.InfraTestBase;
 import vn.abbank.lo.common.test.TestEvents;
-import vn.abbank.lo.common.test.TestKafkaConfig;
+import vn.abbank.lo.common.testconfig.TestKafkaConfig;
 
 @SpringBootTest(classes = CommonTestApplication.class)
 @Import(TestKafkaConfig.class)

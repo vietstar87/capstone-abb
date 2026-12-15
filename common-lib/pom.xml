@@ -56,6 +56,12 @@
         <executions>
           <execution>
             <goals><goal>test-jar</goal></goals>
+            <configuration>
+              <!-- only reusable fixtures; the test app config and changelog must not leak into services -->
+              <includes>
+                <include>vn/abbank/lo/common/test/**</include>
+              </includes>
+            </configuration>
           </execution>
         </executions>
       </plugin>

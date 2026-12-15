@@ -1,1 +1,25 @@
-/* You can add global styles to this file, and also import other style files */
+body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #1b1b1b; line-height: 1.5; }
+a { color: #0b3d91; }
+:focus-visible { outline: 3px solid #ff9800; outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip-link { position: absolute; left: -999px; top: 0; background: #fff; padding: .5rem 1rem; z-index: 100; }
+.skip-link:focus { left: 0; }
+button, .btn { font: inherit; padding: .5rem 1rem; border: 0; border-radius: 4px; background: #0b3d91; color: #fff; cursor: pointer; text-decoration: none; display: inline-block; }
+button.secondary { background: #e3e8f2; color: #0b3d91; }
+button:disabled { opacity: .6; cursor: not-allowed; }
+.field { display: flex; flex-direction: column; gap: .25rem; margin-bottom: 1rem; max-width: 28rem; }
+input, select, textarea { font: inherit; padding: .5rem; border: 1px solid #6b7280; border-radius: 4px; }
+[aria-invalid='true'] { border-color: #b00020; }
+.error { color: #b00020; }
+.notice { background: #eef4ff; padding: .5rem 1rem; border-radius: 4px; }
+.muted { color: #555; }
+.mono { font-family: ui-monospace, monospace; }
+table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #d0d5dd; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1.5rem; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
+.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; z-index: 50; }
+.dialog { background: #fff; padding: 1.5rem; border-radius: 8px; width: min(32rem, 92vw); max-height: 90vh; overflow: auto; }
+.dialog .actions { display: flex; gap: .5rem; }

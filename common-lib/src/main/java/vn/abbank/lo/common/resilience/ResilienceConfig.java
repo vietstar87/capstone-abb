@@ -27,7 +27,8 @@ public class ResilienceConfig {
   public static final Duration TIMEOUT = Duration.ofSeconds(2);
 
   @Bean
-  CircuitBreakerRegistry circuitBreakerRegistry() {
+  @org.springframework.context.annotation.Primary
+  CircuitBreakerRegistry loCircuitBreakerRegistry() {
     return CircuitBreakerRegistry.of(
         CircuitBreakerConfig.custom()
             .failureRateThreshold(50)
@@ -38,7 +39,8 @@ public class ResilienceConfig {
   }
 
   @Bean
-  RetryRegistry retryRegistry() {
+  @org.springframework.context.annotation.Primary
+  RetryRegistry loRetryRegistry() {
     return RetryRegistry.of(
         RetryConfig.custom()
             .maxAttempts(3)
@@ -49,6 +51,8 @@ public class ResilienceConfig {
 
   /** RestClient builder with the 2s connect/read timeout; services add base URL and auth. */
   @Bean
+  @org.springframework.context.annotation.Primary
+  @org.springframework.context.annotation.Scope("prototype")
   RestClient.Builder internalRestClientBuilder() {
     ClientHttpRequestFactory factory =
         ClientHttpRequestFactories.get(

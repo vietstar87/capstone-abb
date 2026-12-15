@@ -1,5 +1,8 @@
 # Imported by every service: spring.config.import: classpath:common-defaults.yml
 spring:
+  autoconfigure:
+    # SecurityConfig.otherChain already secures /actuator (health/info permitted, rest denied)
+    exclude: org.springframework.boot.actuate.autoconfigure.security.servlet.ManagementWebSecurityAutoConfiguration
   jpa:
     open-in-view: false
     hibernate:

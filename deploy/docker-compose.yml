@@ -427,6 +427,31 @@ services:
       retries: 30
       start_period: 40s
 
+  frontend:
+    build:
+      context: ../frontend
+    restart: unless-stopped
+    environment:
+      OIDC_ISSUER: http://localhost:8080/realms/loan
+      OIDC_CLIENT_ID: spa
+      API_CUSTOMER: http://localhost:8081
+      API_LOAN: http://localhost:8082
+      API_SCORING: http://localhost:8083
+      API_APPROVAL: http://localhost:8084
+      API_DISBURSEMENT: http://localhost:8085
+      API_NOTIFICATION: http://localhost:8086
+      API_ADMIN: http://localhost:8087
+    ports:
+      - "4200:4200"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4200/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
 volumes:
   postgres-data:
   kafka-data:

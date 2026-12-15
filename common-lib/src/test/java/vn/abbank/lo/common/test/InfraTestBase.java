@@ -101,9 +101,22 @@ public final class InfraTestBase {
     r.add("lo.security.audience", () -> audience);
   }
 
+  /** Resolves a repo-relative path from any module directory (common-lib, services/*, e2e). */
+  public static Path findUp(String relative) {
+    Path dir = Path.of("").toAbsolutePath();
+    while (dir != null) {
+      Path candidate = dir.resolve(relative);
+      if (Files.exists(candidate)) {
+        return candidate;
+      }
+      dir = dir.getParent();
+    }
+    throw new IllegalStateException("cannot find " + relative + " above " + Path.of("").toAbsolutePath());
+  }
+
   private static Path renderRealm() {
     try {
-      String template = Files.readString(Path.of("../deploy/keycloak/realm-template.json"));
+      String template = Files.readString(findUp("deploy/keycloak/realm-template.json"));
       Matcher m = Pattern.compile("\\$\\{([A-Z0-9_]+)}").matcher(template);
       StringBuilder out = new StringBuilder();
       while (m.find()) {

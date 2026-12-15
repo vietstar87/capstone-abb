@@ -7,6 +7,10 @@ spring:
     consumer:
       group-id: loan-service
 
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+
 server:
   port: 8082
 
@@ -15,6 +19,8 @@ lo:
     audience: loan-service
     internal-azp:
       "[/internal/loans/**]": [approval-service-client]
+  customer:
+    base-url: ${CUSTOMER_SERVICE_URL:http://customer-service:8081}
   service-auth:
     client-id: loan-service-client
     client-secret: ${LOAN_SERVICE_CLIENT_SECRET:}

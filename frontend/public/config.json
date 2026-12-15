@@ -1,0 +1,13 @@
+{
+  "issuer": "http://localhost:8080/realms/loan",
+  "clientId": "spa",
+  "api": {
+    "customer": "http://localhost:8081",
+    "loan": "http://localhost:8082",
+    "scoring": "http://localhost:8083",
+    "approval": "http://localhost:8084",
+    "disbursement": "http://localhost:8085",
+    "notification": "http://localhost:8086",
+    "admin": "http://localhost:8087"
+  }
+}
