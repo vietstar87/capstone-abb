@@ -10,6 +10,14 @@
 
 Mã quy tắc BR-xx, NFR-xx, T-xx và số mục nghiệm thu (NT-1..NT-17 = mục 11 của đề) dùng đúng theo đề. Spec này mô tả **cái gì và vì sao**; kiến trúc cố định (đề mục 6) và công nghệ do constitution và plan quy định, không lặp lại ở đây.
 
+## Clarifications
+
+### Session 2026-12-15
+
+- Q: Làm sao nhận biết request gửi hồ sơ là "gửi lại y hệt" (retry), không phải hồ sơ mới? → A: Client gửi khoá chống trùng riêng cho mỗi lần gửi; cùng khoá và cùng nội dung thì trả mã hồ sơ cũ; cùng khoá nhưng khác nội dung thì bị từ chối bằng lỗi xung đột.
+- Q: Nhân viên phê duyệt và Admin thấy điểm tín dụng chính xác hay chỉ khung điểm? → A: Cả nhân viên phê duyệt và Admin thấy điểm số và khung điểm; chỉ khách hàng không bao giờ thấy.
+- Q: Khách hàng có được thông báo mỗi khi hồ sơ chuyển `FAILED`, bất kể nguyên nhân? → A: Có; mọi hồ sơ `FAILED` có đúng một thông báo cho khách hàng, bất kể nguyên nhân.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Khách hàng gửi hồ sơ vay và nhận kết quả (Priority: P1)
@@ -159,7 +167,7 @@ Người vận hành khởi động toàn hệ thống bằng một lệnh, mọ
 ### Edge Cases
 
 - Khách hàng gửi hồ sơ ngay khi hồ sơ trước vừa sang trạng thái cuối: hồ sơ mới được chấp nhận; nếu hồ sơ trước chưa cuối thì bị từ chối (BR-03).
-- Request gửi lại mang nội dung khác nhưng cùng khoá chống trùng: phải có quy tắc rõ ràng (xử lý trong plan, xem Assumptions).
+- Request gửi lại mang nội dung khác nhưng cùng khoá chống trùng: bị từ chối bằng lỗi xung đột (FR-007).
 - Số liệu đúng biên: 10.000.000 và 2.000.000.000 VND; 6 và 60 tháng; mục đích 10 và 500 ký tự; thu nhập 5.000.000 và 500.000.000 VND; điểm đúng 500, 699, 700 (T-05).
 - Tiền tệ khác VND hoặc số không nguyên bị từ chối.
 - Huỷ đúng lúc đánh giá xong và đúng lúc vào hàng chờ: đúng một bên thắng (BR-13).
@@ -182,7 +190,7 @@ Người vận hành khởi động toàn hệ thống bằng một lệnh, mọ
 - **FR-004**: Mã hồ sơ MUST duy nhất, không để lộ số lượng hồ sơ và sắp xếp được theo thời gian tạo (BR-01).
 - **FR-005**: Hệ thống MUST từ chối ngay khách hàng bị vô hiệu hoá tại bước gửi hồ sơ.
 - **FR-006**: Mỗi khách hàng MUST chỉ có tối đa một hồ sơ đang xử lý; hồ sơ ở trạng thái cuối không tính (BR-03).
-- **FR-007**: Gửi lại cùng một request MUST trả về mã hồ sơ đã tạo lần đầu và MUST NOT được coi là hồ sơ thứ hai; BR-10 ưu tiên hơn BR-03.
+- **FR-007**: Mỗi lần gửi hồ sơ MUST mang một khoá chống trùng do client tạo. Cùng khoá và cùng nội dung MUST trả về mã hồ sơ đã tạo lần đầu và MUST NOT được coi là hồ sơ thứ hai; cùng khoá nhưng khác nội dung MUST bị từ chối bằng lỗi xung đột; thiếu khoá MUST bị từ chối (BR-10 ưu tiên hơn BR-03).
 - **FR-008**: Hệ thống MUST áp dụng đúng bảng chuyển trạng thái trong mục "Tập chuyển trạng thái hồ sơ", MUST từ chối tường minh mọi chuyển ngoài bảng, và các trạng thái cuối (`APPROVED`, `REJECTED`, `CANCELLED`, `FAILED`) MUST bất biến (BR-05, BR-12). Kết quả giải ngân MUST NOT làm đổi trạng thái hồ sơ đã duyệt.
 - **FR-009**: Khách hàng MUST xem được danh sách, chi tiết và trạng thái hồ sơ của chính mình; MUST NOT xem hồ sơ, thông báo hay kết quả giải ngân của người khác (BR-08).
 - **FR-010**: Hồ sơ đã gửi MUST NOT sửa được; khách hàng đổi thông tin bằng cách huỷ rồi gửi lại.
@@ -193,7 +201,7 @@ Người vận hành khởi động toàn hệ thống bằng một lệnh, mọ
 - **FR-012**: Hệ thống MUST tự đánh giá điểm tín dụng sau khi hồ sơ được tạo, không cần hành động của ai.
 - **FR-013**: Điểm MUST xếp hồ sơ vào ba khung: ≥ 700, 500–699, < 500.
 - **FR-014**: Công thức điểm MUST tất định (cùng đầu vào, cùng điểm), không ngẫu nhiên, không phụ thuộc đồng hồ, và MUST ghi nhãn giả lập (BR-17).
-- **FR-015**: Bản ghi đánh giá MUST bất biến (không sửa, không xoá) và MUST NOT lộ cho khách hàng ở bất kỳ phản hồi nào (BR-09).
+- **FR-015**: Bản ghi đánh giá MUST bất biến (không sửa, không xoá) và MUST NOT lộ cho khách hàng ở bất kỳ phản hồi nào (BR-09). Nhân viên phê duyệt và Admin MUST thấy được cả điểm số và khung điểm (thông tin tham khảo, không ràng buộc quyết định).
 - **FR-016**: Khi huỷ và hoàn tất đánh giá xảy ra cùng lúc, đúng một bên MUST thắng và bên thua MUST bị từ chối tường minh (BR-13).
 
 **Phê duyệt**
@@ -211,7 +219,7 @@ Người vận hành khởi động toàn hệ thống bằng một lệnh, mọ
 - **FR-023**: Hồ sơ được phê duyệt MUST tự chuyển sang giải ngân mô phỏng; mỗi hồ sơ MUST có tối đa một lần giải ngân, hồ sơ không được duyệt MUST không có giải ngân (BR-15).
 - **FR-024**: Hệ thống MUST có cơ chế ép giải ngân thất bại theo cấu hình; khi thất bại MUST bù trừ, MUST thông báo khách hàng và MUST giữ nguyên hiệu lực phê duyệt.
 - **FR-025**: Bù trừ MUST idempotent: thực hiện hai lần để lại đúng một bản ghi bù trừ và đúng một thông báo (BR-16).
-- **FR-026**: Hệ thống MUST thông báo khách hàng khi có kết quả phê duyệt, kết quả giải ngân và khi đánh giá thất bại vĩnh viễn; kênh gửi chỉ là log hoặc hộp thư giả lập và MUST ghi nhãn giả lập.
+- **FR-026**: Hệ thống MUST thông báo khách hàng khi có kết quả phê duyệt, kết quả giải ngân và mỗi khi hồ sơ chuyển `FAILED` (bất kể nguyên nhân, đúng một thông báo cho mỗi hồ sơ); kênh gửi chỉ là log hoặc hộp thư giả lập và MUST ghi nhãn giả lập.
 - **FR-027**: Khách hàng MUST xem được thông báo của mình, đánh dấu đã đọc và thấy số thông báo chưa đọc.
 - **FR-028**: Khách hàng MUST thấy kết quả trong vòng 1 phút kể từ lúc nhân viên quyết định (NFR-08).
 
@@ -302,5 +310,5 @@ Tranh chấp `FAILED` và quyết định phê duyệt (cùng tính chất BR-13
 - Phạm vi gồm cả bảy service và hai portal như một tính năng đầu-cuối; phân việc theo service dùng `debai/de-bai-*.md`.
 - Tiền tệ duy nhất là VND; thu nhập là tự khai, không xác minh.
 - Công thức điểm, hạn mức retry và định dạng mã hồ sơ chốt ở plan, phải thoả BR-17, BR-14, BR-01.
-- Khi request gửi lại cùng khoá chống trùng nhưng khác nội dung, hành vi cụ thể chốt ở plan; mặc định không tạo hồ sơ mới (BR-10).
+- Thời gian giữ khoá chống trùng và định dạng khoá chốt ở plan; khoá MUST bền vững (BR-10).
 - Đội 1 người, thời lượng 2 tuần; ưu tiên P1 trước.
