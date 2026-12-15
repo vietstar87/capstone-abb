@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: common-lib-test
+  config:
+    import: classpath:common-defaults.yml
+  kafka:
+    consumer:
+      group-id: common-lib-test
+lo:
+  security:
+    audience: loan-service
+    internal-azp:
+      "[/internal/**]": [approval-service-client]

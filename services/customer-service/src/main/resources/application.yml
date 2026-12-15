@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: customer-service
+  config:
+    import: classpath:common-defaults.yml
+  kafka:
+    consumer:
+      group-id: customer-service
+
+server:
+  port: 8081
+
+lo:
+  security:
+    audience: customer-service
+    internal-azp:
+      "[/internal/customers/**]": [loan-service-client]
+  service-auth:
+    client-id: customer-service-client
+    client-secret: ${CUSTOMER_SERVICE_CLIENT_SECRET:}
+  outbox:
+    enabled: false
+
+# Database coordinates; credentials come from the environment (deploy/.env), never from source.
+# DB_URL, DB_MIGRATOR_USER, DB_MIGRATOR_PASSWORD, DB_APP_USER, DB_APP_PASSWORD are required at runtime.

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loan-origination.local/events/payloads/LoanSubmitted.schema.json",
+  "title": "LoanSubmitted",
+  "description": "Payload của LoanSubmitted (topic loan-applications, producer Loan). Chỉ thêm trường, không đổi nghĩa; đổi hợp đồng thì tăng version.",
+  "type": "object",
+  "required": [
+    "loanId",
+    "customerId",
+    "amount",
+    "termMonths",
+    "purpose",
+    "declaredMonthlyIncome",
+    "currency",
+    "submittedAt"
+  ],
+  "properties": {
+    "loanId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "customerId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 10000000,
+      "maximum": 2000000000
+    },
+    "termMonths": {
+      "type": "integer",
+      "minimum": 6,
+      "maximum": 60
+    },
+    "purpose": {
+      "type": "string",
+      "minLength": 10,
+      "maxLength": 500
+    },
+    "declaredMonthlyIncome": {
+      "type": "integer",
+      "minimum": 5000000,
+      "maximum": 500000000
+    },
+    "currency": {
+      "const": "VND"
+    },
+    "submittedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

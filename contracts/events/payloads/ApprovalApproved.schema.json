@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loan-origination.local/events/payloads/ApprovalApproved.schema.json",
+  "title": "ApprovalApproved",
+  "description": "Payload của ApprovalApproved (topic approval-decisions, producer Approval). Chỉ thêm trường, không đổi nghĩa; đổi hợp đồng thì tăng version.",
+  "type": "object",
+  "required": [
+    "loanId",
+    "customerId",
+    "amount",
+    "decidedBy",
+    "decidedAt"
+  ],
+  "properties": {
+    "loanId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "customerId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "decidedBy": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "decidedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

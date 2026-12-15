@@ -1,0 +1,6 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/common/outbox-inbox.yaml
+  - includeAll:
+      path: db/changelog/changes/
+      relativeToChangelogFile: false

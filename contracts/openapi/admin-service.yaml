@@ -1,0 +1,730 @@
+# Hợp đồng OpenAPI (viết trước code, nguyên tắc VI). Nguồn: specs/001-loan-origination/contracts/api-endpoints.md + data-model.md
+openapi: 3.0.3
+info:
+  title: Admin Service API
+  version: 1.0.0
+  description: 'Quản trị danh tính và vận hành. Không bao giờ nằm trong luồng quyết định hồ sơ (BR-06):
+    không có endpoint quyết định. `role` thuộc {CUSTOMER, OFFICER, ADMIN}; không cấp SERVICE qua API.
+    Không có API nội bộ.'
+servers:
+- url: http://localhost:8087
+tags:
+- name: accounts
+- name: loans
+- name: failed-events
+- name: logs
+paths:
+  /api/v1/admin/accounts:
+    post:
+      operationId: createAccount
+      tags:
+      - accounts
+      summary: Tạo tài khoản
+      description: 'Tạo trong Keycloak (hồ sơ khách hàng do Customer tạo lúc cần).
+
+
+        Vai/điều kiện: ADMIN.'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccountRequest'
+      responses:
+        '201':
+          description: Tài khoản đã tạo
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: 'CONFLICT: username/email đã tồn tại.'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+  /api/v1/admin/accounts/{subject}/disable:
+    post:
+      operationId: disableAccount
+      tags:
+      - accounts
+      summary: Vô hiệu hoá tài khoản
+      description: 'Vô hiệu hoá trong Keycloak; có hiệu lực ngay ở bước gửi hồ sơ.
+
+
+        Vai/điều kiện: ADMIN.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: subject
+        in: path
+        required: true
+        description: '`sub` của tài khoản Keycloak.'
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Đã vô hiệu hoá
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+  /api/v1/admin/accounts/{subject}/roles:
+    post:
+      operationId: grantRole
+      tags:
+      - accounts
+      summary: Cấp quyền
+      description: 'Cấp trong khoá tư vấn theo subject, đọc vai trò hiệu lực trước và sau; thu hồi phiên
+        Keycloak. ROLE_CONFLICT (BR-07 lớp 1) hoàn tác quyền vừa cấp.
+
+
+        Vai/điều kiện: ADMIN.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: subject
+        in: path
+        required: true
+        description: '`sub` của tài khoản Keycloak.'
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GrantRoleRequest'
+      responses:
+        '200':
+          description: Quyền đã cấp
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 'ROLE_CONFLICT (BR-07): tổ hợp OFFICER+ADMIN.'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+  /api/v1/admin/accounts/{subject}/roles/{role}:
+    delete:
+      operationId: revokeRole
+      tags:
+      - accounts
+      summary: Thu hồi quyền
+      description: 'Thu hồi một role.
+
+
+        Vai/điều kiện: ADMIN.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: subject
+        in: path
+        required: true
+        description: '`sub` của tài khoản Keycloak.'
+        schema:
+          type: string
+          format: uuid
+      - name: role
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - CUSTOMER
+          - OFFICER
+          - ADMIN
+      responses:
+        '200':
+          description: Đã thu hồi
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+  /api/v1/admin/loans:
+    get:
+      operationId: listLoans
+      tags:
+      - loans
+      summary: Read model hồ sơ toàn hệ thống
+      description: 'Kèm điểm số và khung điểm; từ read model của Admin (không gọi Loan).
+
+
+        Vai/điều kiện: ADMIN.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách hồ sơ
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LoanOverview'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/failed-events:
+    get:
+      operationId: listFailedEvents
+      tags:
+      - failed-events
+      summary: Event lỗi vĩnh viễn
+      description: 'Từ bốn `.DLT`.
+
+
+        Vai/điều kiện: ADMIN.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách event lỗi
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FailedEvent'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/failed-events/{id}/replay:
+    post:
+      operationId: replayFailedEvent
+      tags:
+      - failed-events
+      summary: Replay event lỗi
+      description: 'Replay theo tác động của event (header x-replay=true). Không làm sống lại hồ sơ FAILED/CANCELLED.
+
+
+        Vai/điều kiện: ADMIN.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Mã failed_event.
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: Đã replay
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReplayLogEntry'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 'REPLAY_NOT_ALLOWED: thiếu loanId/eventId, hồ sơ không có trong read model, hoặc
+            message cần Loan áp dụng mà hồ sơ đã FAILED/CANCELLED.'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+  /api/v1/admin/permission-log:
+    get:
+      operationId: listPermissionLog
+      tags:
+      - logs
+      summary: Log đổi quyền
+      description: 'Log bất biến.
+
+
+        Vai/điều kiện: ADMIN.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: permission log
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PermissionLogEntry'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/admin/replay-log:
+    get:
+      operationId: listReplayLog
+      tags:
+      - logs
+      summary: Log replay
+      description: 'Log bất biến.
+
+
+        Vai/điều kiện: ADMIN.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: replay log
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReplayLogEntry'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Mọi path yêu cầu token người dùng role ADMIN.
+  headers:
+    XTraceId:
+      description: Mã trace của request; có trong mọi response.
+      schema:
+        type: string
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required:
+      - code
+      - message
+      - traceId
+      - timestamp
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          description: Mã lỗi máy đọc được, ổn định.
+        message:
+          type: string
+          description: Thông báo an toàn để hiển thị; không chứa stack trace.
+        traceId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        fieldErrors:
+          type: array
+          description: Bắt buộc có khi lỗi là validate (400 VALIDATION_FAILED, BR-02) — chỉ rõ trường
+            nào sai.
+          items:
+            type: object
+            required:
+            - field
+            - reason
+            properties:
+              field:
+                type: string
+              reason:
+                type: string
+    CreateAccountRequest:
+      type: object
+      required:
+      - username
+      - email
+      - fullName
+      - password
+      - role
+      additionalProperties: false
+      properties:
+        username:
+          type: string
+          minLength: 3
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        password:
+          type: string
+          format: password
+          writeOnly: true
+        temporary:
+          type: boolean
+          default: false
+        role:
+          type: string
+          enum:
+          - CUSTOMER
+          - OFFICER
+          - ADMIN
+    GrantRoleRequest:
+      type: object
+      required:
+      - role
+      additionalProperties: false
+      properties:
+        role:
+          type: string
+          enum:
+          - CUSTOMER
+          - OFFICER
+          - ADMIN
+    Account:
+      type: object
+      required:
+      - subject
+      - username
+      - enabled
+      - roles
+      properties:
+        subject:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+        enabled:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+            enum:
+            - CUSTOMER
+            - OFFICER
+            - ADMIN
+    LoanOverview:
+      type: object
+      required:
+      - loanId
+      - customerId
+      - amount
+      - termMonths
+      - status
+      - createdAt
+      - updatedAt
+      properties:
+        loanId:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        amount:
+          type: integer
+          format: int64
+        termMonths:
+          type: integer
+        status:
+          type: string
+          enum:
+          - PENDING
+          - SCORING
+          - WAITING_APPROVAL
+          - APPROVED
+          - REJECTED
+          - CANCELLED
+          - FAILED
+        score:
+          type: integer
+          nullable: true
+        band:
+          type: string
+          enum:
+          - ELIGIBLE
+          - MANUAL_REVIEW
+          - NOT_ELIGIBLE
+          nullable: true
+        decidedBy:
+          type: string
+          format: uuid
+          nullable: true
+        failureClaim:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    FailedEvent:
+      type: object
+      required:
+      - id
+      - topic
+      - partition
+      - offset
+      - consumerGroup
+      - exception
+      - seenAt
+      properties:
+        id:
+          type: integer
+          format: int64
+        topic:
+          type: string
+          enum:
+          - loan-applications.DLT
+          - scoring-results.DLT
+          - approval-decisions.DLT
+          - disbursements.DLT
+        partition:
+          type: integer
+        offset:
+          type: integer
+          format: int64
+        eventId:
+          type: string
+          format: uuid
+          nullable: true
+        loanId:
+          type: string
+          format: uuid
+          nullable: true
+        consumerGroup:
+          type: string
+        payload:
+          type: object
+          additionalProperties: true
+        exception:
+          type: string
+        seenAt:
+          type: string
+          format: date-time
+    PermissionLogEntry:
+      type: object
+      required:
+      - id
+      - actor
+      - targetSubject
+      - action
+      - result
+      - at
+      properties:
+        id:
+          type: integer
+          format: int64
+        actor:
+          type: string
+        targetSubject:
+          type: string
+        action:
+          type: string
+          enum:
+          - GRANT
+          - REVOKE
+          - CREATE
+          - DISABLE
+        role:
+          type: string
+          nullable: true
+        result:
+          type: string
+          enum:
+          - OK
+          - REJECTED
+        reason:
+          type: string
+          nullable: true
+        at:
+          type: string
+          format: date-time
+    ReplayLogEntry:
+      type: object
+      required:
+      - id
+      - actor
+      - failedEventId
+      - result
+      - at
+      properties:
+        id:
+          type: integer
+          format: int64
+        actor:
+          type: string
+        failedEventId:
+          type: integer
+          format: int64
+        loanId:
+          type: string
+          format: uuid
+          nullable: true
+        result:
+          type: string
+          enum:
+          - REPLAYED
+          - REFUSED
+        reason:
+          type: string
+          nullable: true
+        at:
+          type: string
+          format: date-time
+  responses:
+    BadRequest:
+      description: Lỗi validate (VALIDATION_FAILED), kèm fieldErrors[] chỉ rõ trường sai (BR-02).
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthenticated:
+      description: 'UNAUTHENTICATED: thiếu hoặc sai JWT.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: 'FORBIDDEN: sai vai trò / azp / audience.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: NOT_FOUND.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Xung đột trạng thái; `code` là mã cụ thể.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    InternalError:
+      description: 'INTERNAL_ERROR: thông báo chung, không stack trace.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    DependencyUnavailable:
+      description: DEPENDENCY_UNAVAILABLE.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'

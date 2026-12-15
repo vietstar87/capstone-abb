@@ -1,0 +1,282 @@
+# Hợp đồng OpenAPI (viết trước code, nguyên tắc VI). Nguồn: specs/001-loan-origination/contracts/api-endpoints.md + data-model.md
+openapi: 3.0.3
+info:
+  title: Notification Service API
+  version: 1.0.0
+  description: Thông báo mô phỏng (simulated=true), duy nhất (loan_id, type) (BR-11).
+servers:
+- url: http://localhost:8086
+tags:
+- name: notifications
+- name: internal
+paths:
+  /api/v1/notifications:
+    get:
+      operationId: listMyNotifications
+      tags:
+      - notifications
+      summary: Thông báo của mình
+      description: 'Có `unreadCount`.
+
+
+        Vai/điều kiện: CUSTOMER.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách thông báo
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationList'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/notifications/{id}/read:
+    post:
+      operationId: markNotificationRead
+      tags:
+      - notifications
+      summary: Đánh dấu đã đọc
+      description: 'Chỉ của mình; không phải của mình → 404.
+
+
+        Vai/điều kiện: CUSTOMER.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Mã thông báo.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Đã đọc
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /internal/notifications:
+    get:
+      operationId: listNotificationsByLoan
+      tags:
+      - internal
+      summary: Danh sách theo hồ sơ
+      description: 'Kiểm chứng BR-11.
+
+
+        Vai/điều kiện: SERVICE token; audience `notification-service`; azp chỉ `e2e-verifier`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: loanId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: Mã hồ sơ.
+      responses:
+        '200':
+          description: Thông báo theo hồ sơ
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: /api/v1/** yêu cầu role CUSTOMER; /internal/** yêu cầu SERVICE audience `notification-service`
+        (azp=e2e-verifier, profile kiểm thử).
+  headers:
+    XTraceId:
+      description: Mã trace của request; có trong mọi response.
+      schema:
+        type: string
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required:
+      - code
+      - message
+      - traceId
+      - timestamp
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          description: Mã lỗi máy đọc được, ổn định.
+        message:
+          type: string
+          description: Thông báo an toàn để hiển thị; không chứa stack trace.
+        traceId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        fieldErrors:
+          type: array
+          description: Bắt buộc có khi lỗi là validate (400 VALIDATION_FAILED, BR-02) — chỉ rõ trường
+            nào sai.
+          items:
+            type: object
+            required:
+            - field
+            - reason
+            properties:
+              field:
+                type: string
+              reason:
+                type: string
+    Notification:
+      type: object
+      required:
+      - id
+      - customerId
+      - loanId
+      - type
+      - content
+      - simulated
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        loanId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - APPROVED
+          - REJECTED
+          - DISBURSED
+          - DISBURSEMENT_COMPENSATED
+          - LOAN_FAILED
+        content:
+          type: string
+        simulated:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        readAt:
+          type: string
+          format: date-time
+          nullable: true
+    NotificationList:
+      type: object
+      required:
+      - items
+      - unreadCount
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+        unreadCount:
+          type: integer
+          minimum: 0
+  responses:
+    BadRequest:
+      description: Lỗi validate (VALIDATION_FAILED), kèm fieldErrors[] chỉ rõ trường sai (BR-02).
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthenticated:
+      description: 'UNAUTHENTICATED: thiếu hoặc sai JWT.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: 'FORBIDDEN: sai vai trò / azp / audience.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: NOT_FOUND.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Xung đột trạng thái; `code` là mã cụ thể.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    InternalError:
+      description: 'INTERNAL_ERROR: thông báo chung, không stack trace.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    DependencyUnavailable:
+      description: DEPENDENCY_UNAVAILABLE.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'

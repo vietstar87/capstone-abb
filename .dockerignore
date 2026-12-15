@@ -1,0 +1,11 @@
+**/target/
+**/node_modules/
+frontend/dist/
+frontend/.angular/
+.git/
+debai/
+specs/
+.env
+deploy/.env
+e2e/
+*.png

@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loan-origination.local/events/envelope.schema.json",
+  "title": "EventEnvelope",
+  "description": "Envelope chung. Message key Kafka = aggregateId. `payload` được kiểm theo payloads/<eventType>.schema.json.",
+  "type": "object",
+  "required": [
+    "eventId",
+    "eventType",
+    "version",
+    "occurredAt",
+    "traceId",
+    "correlationId",
+    "aggregateId",
+    "producer",
+    "payload"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "type": "string",
+      "enum": [
+        "LoanSubmitted",
+        "LoanCancelled",
+        "LoanFailed",
+        "ScoringCompleted",
+        "ScoringFailed",
+        "ApprovalQueued",
+        "ApprovalApproved",
+        "ApprovalRejected",
+        "ApprovalEnqueueFailed",
+        "DisbursementSucceeded",
+        "DisbursementFailed",
+        "DisbursementCompensated"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "traceId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aggregateId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "= mã hồ sơ = Kafka key"
+    },
+    "producer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "payload": {
+      "type": "object"
+    }
+  }
+}

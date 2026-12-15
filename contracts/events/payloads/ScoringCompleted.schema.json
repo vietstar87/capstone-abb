@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loan-origination.local/events/payloads/ScoringCompleted.schema.json",
+  "title": "ScoringCompleted",
+  "description": "Payload của ScoringCompleted (topic scoring-results, producer Credit Scoring). Chỉ thêm trường, không đổi nghĩa; đổi hợp đồng thì tăng version.",
+  "type": "object",
+  "required": [
+    "loanId",
+    "customerId",
+    "score",
+    "band",
+    "rulesetVersion",
+    "assessedAt",
+    "amount",
+    "termMonths",
+    "purpose",
+    "declaredMonthlyIncome"
+  ],
+  "properties": {
+    "loanId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "customerId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "score": {
+      "type": "integer"
+    },
+    "band": {
+      "enum": [
+        "ELIGIBLE",
+        "MANUAL_REVIEW",
+        "NOT_ELIGIBLE"
+      ]
+    },
+    "rulesetVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "assessedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "termMonths": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "declaredMonthlyIncome": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "additionalProperties": false
+}

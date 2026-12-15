@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loan-origination.local/events/payloads/LoanFailed.schema.json",
+  "title": "LoanFailed",
+  "description": "Payload của LoanFailed (topic loan-applications, producer Loan). Chỉ thêm trường, không đổi nghĩa; đổi hợp đồng thì tăng version.",
+  "type": "object",
+  "required": [
+    "loanId",
+    "customerId",
+    "cause",
+    "previousStatus",
+    "failedAt"
+  ],
+  "properties": {
+    "loanId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "customerId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "cause": {
+      "enum": [
+        "SCORING_FAILED",
+        "APPROVAL_ENQUEUE_FAILED",
+        "LOAN_PROCESSING_FAILED"
+      ]
+    },
+    "previousStatus": {
+      "enum": [
+        "PENDING",
+        "SCORING",
+        "WAITING_APPROVAL"
+      ]
+    },
+    "failedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

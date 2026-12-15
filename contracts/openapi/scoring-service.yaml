@@ -1,0 +1,253 @@
+# Hợp đồng OpenAPI (viết trước code, nguyên tắc VI). Nguồn: specs/001-loan-origination/contracts/api-endpoints.md + data-model.md
+openapi: 3.0.3
+info:
+  title: Credit Scoring Service API
+  version: 1.0.0
+  description: Không có API công khai. Chỉ /internal/** (audience `scoring-service`; azp chỉ `e2e-verifier`
+    ở profile kiểm thử, không service nào gọi).
+servers:
+- url: http://localhost:8083
+tags:
+- name: internal
+paths:
+  /internal/assessments/{loanId}:
+    get:
+      operationId: getAssessment
+      tags:
+      - internal
+      summary: Kết quả chấm điểm
+      description: 'Bản ghi credit_assessment bất biến.
+
+
+        Vai/điều kiện: SERVICE token; audience `scoring-service`; azp chỉ `e2e-verifier`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: loanId
+        in: path
+        required: true
+        description: Mã hồ sơ.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Kết quả chấm điểm
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assessment'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /internal/ruleset:
+    get:
+      operationId: getRuleset
+      tags:
+      - internal
+      summary: Ruleset đang dùng
+      description: 'Phiên bản và công thức đang dùng.
+
+
+        Vai/điều kiện: SERVICE token; audience `scoring-service`; azp chỉ `e2e-verifier`.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Ruleset
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ruleset'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Mọi path là /internal/** — token SERVICE audience `scoring-service`, azp=e2e-verifier
+        (profile kiểm thử).
+  headers:
+    XTraceId:
+      description: Mã trace của request; có trong mọi response.
+      schema:
+        type: string
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required:
+      - code
+      - message
+      - traceId
+      - timestamp
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          description: Mã lỗi máy đọc được, ổn định.
+        message:
+          type: string
+          description: Thông báo an toàn để hiển thị; không chứa stack trace.
+        traceId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        fieldErrors:
+          type: array
+          description: Bắt buộc có khi lỗi là validate (400 VALIDATION_FAILED, BR-02) — chỉ rõ trường
+            nào sai.
+          items:
+            type: object
+            required:
+            - field
+            - reason
+            properties:
+              field:
+                type: string
+              reason:
+                type: string
+    Assessment:
+      type: object
+      required:
+      - id
+      - loanId
+      - customerId
+      - score
+      - band
+      - rulesetVersion
+      - assessedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        loanId:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        score:
+          type: integer
+        band:
+          type: string
+          enum:
+          - ELIGIBLE
+          - MANUAL_REVIEW
+          - NOT_ELIGIBLE
+        rulesetVersion:
+          type: integer
+        inputSnapshot:
+          type: object
+          additionalProperties: true
+        assessedAt:
+          type: string
+          format: date-time
+    Ruleset:
+      type: object
+      required:
+      - version
+      - formula
+      properties:
+        version:
+          type: integer
+        formula:
+          type: string
+        bands:
+          type: array
+          items:
+            type: object
+            required:
+            - band
+            properties:
+              band:
+                type: string
+                enum:
+                - ELIGIBLE
+                - MANUAL_REVIEW
+                - NOT_ELIGIBLE
+              minScore:
+                type: integer
+              maxScore:
+                type: integer
+  responses:
+    BadRequest:
+      description: Lỗi validate (VALIDATION_FAILED), kèm fieldErrors[] chỉ rõ trường sai (BR-02).
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthenticated:
+      description: 'UNAUTHENTICATED: thiếu hoặc sai JWT.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: 'FORBIDDEN: sai vai trò / azp / audience.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: NOT_FOUND.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Xung đột trạng thái; `code` là mã cụ thể.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    InternalError:
+      description: 'INTERNAL_ERROR: thông báo chung, không stack trace.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    DependencyUnavailable:
+      description: DEPENDENCY_UNAVAILABLE.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'

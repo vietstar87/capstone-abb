@@ -1,0 +1,89 @@
+# Imported by every service: spring.config.import: classpath:common-defaults.yml
+spring:
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate          # schema belongs to Liquibase only (constitution II)
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    url: ${DB_URL}
+    user: ${DB_MIGRATOR_USER}
+    password: ${DB_MIGRATOR_PASSWORD}
+    default-schema: ${DB_SCHEMA}
+    liquibase-schema: ${DB_SCHEMA}
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_APP_USER}
+    password: ${DB_APP_PASSWORD}
+    hikari:
+      schema: ${DB_SCHEMA}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+    consumer:
+      enable-auto-commit: false
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: manual_immediate
+      concurrency: 3
+      observation-enabled: true
+    template:
+      observation-enabled: true
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+
+server:
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  health:
+    redis:
+      enabled: false
+  tracing:
+    sampling:
+      probability: 1.0
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+lo:
+  outbox:
+    poll-ms: 300
+  keycloak:
+    base-url: ${KEYCLOAK_BASE_URL:http://keycloak:8080}
+    realm: loan
+  security:
+    issuer: ${LO_ISSUER:http://localhost:8080/realms/loan}
+    jwk-set-uri: ${LO_JWKS_URI:http://keycloak:8080/realms/loan/protocol/openid-connect/certs}
+  service-auth:
+    token-uri: ${LO_TOKEN_URI:http://keycloak:8080/realms/loan/protocol/openid-connect/token}

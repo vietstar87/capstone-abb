@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loan-origination.local/events/payloads/DisbursementCompensated.schema.json",
+  "title": "DisbursementCompensated",
+  "description": "Payload của DisbursementCompensated (topic disbursements, producer Disbursement). Chỉ thêm trường, không đổi nghĩa; đổi hợp đồng thì tăng version.",
+  "type": "object",
+  "required": [
+    "loanId",
+    "customerId",
+    "compensatedAt",
+    "simulated"
+  ],
+  "properties": {
+    "loanId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "customerId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "compensatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "simulated": {
+      "type": "boolean",
+      "const": true
+    }
+  },
+  "additionalProperties": false
+}
