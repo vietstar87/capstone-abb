@@ -28,6 +28,8 @@ public class OutboxTestListener implements DeadLetterHook {
 
   /** Artificial handler duration, to hold a message in flight (graceful shutdown test). */
   public static volatile long DELAY_MS = 0;
+  /** When set, the delay applies only to this aggregate id (replayed older records drain instantly). */
+  public static volatile UUID DELAY_ONLY_FOR = null;
 
   private final EnvelopeProcessor processor;
   private final String group;
@@ -44,7 +46,7 @@ public class OutboxTestListener implements DeadLetterHook {
     processor.process(record, ack, group, Set.of("LoanSubmitted"), (EventEnvelope e) -> {
       ATTEMPTS.incrementAndGet();
       HANDLED_BY_KEY.computeIfAbsent(group + "|" + record.key(), k -> new AtomicInteger()).incrementAndGet();
-      if (DELAY_MS > 0) {
+      if (DELAY_MS > 0 && (DELAY_ONLY_FOR == null || DELAY_ONLY_FOR.equals(e.aggregateId()))) {
         try {
           Thread.sleep(DELAY_MS);
         } catch (InterruptedException ie) {
@@ -71,5 +73,6 @@ public class OutboxTestListener implements DeadLetterHook {
     RECORDS_BY_KEY.clear();
     HANDLED_BY_KEY.clear();
     DELAY_MS = 0;
+    DELAY_ONLY_FOR = null;
   }
 }

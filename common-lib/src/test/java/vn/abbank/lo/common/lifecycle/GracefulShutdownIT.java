@@ -38,7 +38,6 @@ class GracefulShutdownIT {
     InfraTestBase.postgres();
     InfraTestBase.kafka();
     OutboxTestListener.reset();
-    OutboxTestListener.DELAY_MS = 4000;
 
     ConfigurableApplicationContext ctx = new SpringApplicationBuilder(CommonTestApplication.class)
         .properties(Map.ofEntries(
@@ -69,6 +68,8 @@ class GracefulShutdownIT {
           (org.springframework.kafka.listener.ConcurrentMessageListenerContainer<?, ?>) c;
       await().atMost(Duration.ofSeconds(60)).until(() -> cc.getAssignedPartitions().size() == partitions);
       UUID loan = UUID.randomUUID();
+      OutboxTestListener.DELAY_ONLY_FOR = loan;
+      OutboxTestListener.DELAY_MS = 4000;
       EventEnvelope e = TestEvents.loanSubmitted(loan);
       ctx.getBean(KafkaTemplate.class).send("loan-applications", loan.toString(), ctx.getBean(EnvelopeCodec.class).serialize(e)).get();
       await().atMost(Duration.ofSeconds(60)).until(() -> OutboxTestListener.HANDLED_BY_KEY.containsKey(group + "|" + loan));
