@@ -19,4 +19,5 @@ import org.junit.platform.suite.api.Suite;
 @ConfigurationParameter(key = GLUE_PROPERTY_NAME, value = "vn.abbank.lo.e2e")
 @ConfigurationParameter(key = PLUGIN_PROPERTY_NAME,
     value = "pretty, html:target/cucumber-report/index.html, json:target/cucumber-report/cucumber.json")
+public class RunCucumberIT {
 }
