@@ -1,31 +1,30 @@
 package vn.abbank.lo.loan.model;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import vn.abbank.lo.loan.repository.LoanTransitionRuleRepository;
 
 /** From-sets per target status, read once from {@code loan_transition_rule} (the single source of the rules). */
 @Component
 public class TransitionRules {
 
-  private final JdbcClient jdbc;
+  private final LoanTransitionRuleRepository repository;
   private volatile Map<LoanStatus, List<String>> fromByTo;
 
-  public TransitionRules(JdbcClient jdbc) {
-    this.jdbc = jdbc;
+  public TransitionRules(LoanTransitionRuleRepository repository) {
+    this.repository = repository;
   }
 
   public List<String> fromSet(LoanStatus to) {
     Map<LoanStatus, List<String>> m = fromByTo;
     if (m == null) {
       Map<LoanStatus, List<String>> loaded = new HashMap<>();
-      jdbc.sql("SELECT from_status, to_status FROM loan_transition_rule").query((rs, i) -> {
-        loaded.computeIfAbsent(LoanStatus.valueOf(rs.getString("to_status")), k -> new java.util.ArrayList<>())
-            .add(rs.getString("from_status"));
-        return null;
-      }).list();
+      for (LoanTransitionRule r : repository.findAll()) {
+        loaded.computeIfAbsent(LoanStatus.valueOf(r.toStatus()), k -> new ArrayList<>()).add(r.fromStatus());
+      }
       loaded.replaceAll((k, v) -> List.copyOf(v));
       fromByTo = m = Map.copyOf(loaded);
     }

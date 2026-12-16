@@ -43,8 +43,7 @@ class FailureAuthorityIT extends LoanITBase {
     assertThat(r.json().get("code").asText()).isEqualTo("LOAN_NOT_CANCELLABLE");
     assertThat(outboxEvents(id, "LoanCancelled")).isZero();
     assertThat(outboxEvents(id, "LoanFailed")).isEqualTo(1);
-    var payload = jdbc.sql("SELECT payload FROM outbox_event WHERE message_key = :k AND event_type = 'LoanFailed'")
-        .param("k", id.toString()).query(String.class).single();
+    var payload = string("SELECT payload FROM outbox_event WHERE message_key = ? AND event_type = 'LoanFailed'", id.toString());
     assertThat(codec.parse(payload).payload().get("cause").asText()).isEqualTo("SCORING_FAILED");
     assertThat(codec.parse(payload).payload().get("previousStatus").asText()).isEqualTo("SCORING");
   }
@@ -78,8 +77,7 @@ class FailureAuthorityIT extends LoanITBase {
     assertThat(rejections(id)).isEqualTo(2);
     assertThat(outboxEvents(id, "LoanFailed")).isEqualTo(1);
     assertThat(historyRows(id, "FAILED")).isEqualTo(1);
-    var payload = jdbc.sql("SELECT payload FROM outbox_event WHERE message_key = :k AND event_type = 'LoanFailed'")
-        .param("k", id.toString()).query(String.class).single();
+    var payload = string("SELECT payload FROM outbox_event WHERE message_key = ? AND event_type = 'LoanFailed'", id.toString());
     assertThat(codec.parse(payload).payload().get("cause").asText()).isEqualTo("APPROVAL_ENQUEUE_FAILED");
     assertThat(getLoan(id).json().get("status").asText()).isEqualTo("FAILED");
   }
@@ -95,8 +93,8 @@ class FailureAuthorityIT extends LoanITBase {
           new IllegalStateException("retries exhausted"));
       assertThat(status(id)).as(type).isEqualTo("FAILED");
       assertThat(outboxEvents(id, "LoanFailed")).as(type).isEqualTo(1);
-      assertThat(jdbc.sql("SELECT cause FROM loan_status_history WHERE loan_id = :i AND to_status = 'FAILED'")
-          .param("i", id).query(String.class).single()).isEqualTo("LOAN_PROCESSING_FAILED");
+      assertThat(string("SELECT cause FROM loan_status_history WHERE loan_id = ? AND to_status = 'FAILED'", id))
+          .isEqualTo("LOAN_PROCESSING_FAILED");
       assertThat(count("SELECT count(*) FROM outbox_event WHERE topic = ? AND message_key = ?", topic + ".DLT",
           id.toString())).isEqualTo(1);
       assertThat(count("SELECT count(*) FROM inbox_event WHERE event_id = ? AND consumer = 'loan-service' "
@@ -105,8 +103,7 @@ class FailureAuthorityIT extends LoanITBase {
       recoverer.accept(new ConsumerRecord<>(topic, 0, 0L, id.toString(), codec.serialize(e)),
           new IllegalStateException("retries exhausted"));
       assertThat(outboxEvents(id, "LoanFailed")).isEqualTo(1);
-      var payload = jdbc.sql("SELECT payload FROM outbox_event WHERE message_key = :k AND event_type = 'LoanFailed'")
-          .param("k", id.toString()).query(String.class).single();
+      var payload = string("SELECT payload FROM outbox_event WHERE message_key = ? AND event_type = 'LoanFailed'", id.toString());
       assertThat(codec.parse(payload).payload().get("cause").asText()).isEqualTo("LOAN_PROCESSING_FAILED");
       detachFromCustomer(id);
     }

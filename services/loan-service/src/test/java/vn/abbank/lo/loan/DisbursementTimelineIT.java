@@ -32,8 +32,7 @@ class DisbursementTimelineIT extends LoanITBase {
 
     assertThat(status(id)).isEqualTo("APPROVED");
     assertThat(historyRows(id, "FAILED")).isZero();
-    List<String> kinds = jdbc.sql("SELECT kind FROM loan_timeline_note WHERE loan_id = :i ORDER BY id")
-        .param("i", id).query(String.class).list();
+    List<String> kinds = strings("SELECT kind FROM loan_timeline_note WHERE loan_id = ? ORDER BY id", id);
     assertThat(kinds).containsExactly("DisbursementFailed", "DisbursementCompensated");
     var timeline = getLoan(id).json().get("timeline");
     assertThat(timeline.findValuesAsText("kind")).containsExactly("DisbursementFailed", "DisbursementCompensated");

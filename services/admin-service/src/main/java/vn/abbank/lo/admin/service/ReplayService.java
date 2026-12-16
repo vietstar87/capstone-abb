@@ -1,8 +1,5 @@
 package vn.abbank.lo.admin.service;
 
-import vn.abbank.lo.admin.repository.LoanOverviewStore;
-import vn.abbank.lo.admin.repository.FailedEventStore;
-
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
@@ -14,7 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.abbank.lo.admin.dto.ReplayLogEntry;
-import vn.abbank.lo.admin.repository.FailedEventStore.Replayable;
+import vn.abbank.lo.admin.service.FailedEventService.Replayable;
 import vn.abbank.lo.common.error.ApiException;
 import vn.abbank.lo.common.outbox.OutboxWriter;
 
@@ -35,14 +32,14 @@ public class ReplayService {
 
   private static final Set<String> DEAD_LOANS = Set.of("FAILED", "CANCELLED");
 
-  private final FailedEventStore failedEvents;
-  private final LoanOverviewStore loans;
+  private final FailedEventService failedEvents;
+  private final LoanOverviewService loans;
   private final OutboxWriter outbox;
   private final ObjectMapper mapper;
   private final TransactionTemplate tx;
 
   public ReplayService(
-      FailedEventStore failedEvents, LoanOverviewStore loans, OutboxWriter outbox, ObjectMapper mapper,
+      FailedEventService failedEvents, LoanOverviewService loans, OutboxWriter outbox, ObjectMapper mapper,
       PlatformTransactionManager txm) {
     this.failedEvents = failedEvents;
     this.loans = loans;

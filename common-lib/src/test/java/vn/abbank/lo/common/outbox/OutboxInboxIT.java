@@ -20,7 +20,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -28,6 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import vn.abbank.lo.common.CommonTestApplication;
 import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
+import vn.abbank.lo.common.inbox.InboxEventRepository;
 import vn.abbank.lo.common.test.InfraTestBase;
 import vn.abbank.lo.common.test.TestEvents;
 import vn.abbank.lo.common.testconfig.TestKafkaConfig;
@@ -46,7 +46,8 @@ public class OutboxInboxIT {
   }
 
   @Autowired OutboxWriter writer;
-  @Autowired JdbcClient jdbc;
+  @Autowired OutboxEventRepository outbox;
+  @Autowired InboxEventRepository inbox;
   @Autowired PlatformTransactionManager txm;
   @Autowired EnvelopeCodec codec;
   @Autowired org.springframework.kafka.core.KafkaTemplate<String, String> kafka;
@@ -69,12 +70,11 @@ public class OutboxInboxIT {
       }
     });
     await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> {
-      long pending = jdbc.sql("SELECT count(*) FROM outbox_event WHERE sent_at IS NULL AND message_key = :k")
-          .param("k", loan.toString()).query(Long.class).single();
+      long pending = unsent(loan);
       assertThat(pending).isZero();
     });
-    List<UUID> order = jdbc.sql("SELECT event_id FROM outbox_event WHERE message_key = :k ORDER BY seq")
-        .param("k", loan.toString()).query(UUID.class).list();
+    List<UUID> order = outbox.findAll().stream().filter(o -> o.getMessageKey().equals(loan.toString()))
+        .sorted(java.util.Comparator.comparing(OutboxEvent::getSeq)).map(OutboxEvent::getEventId).toList();
     assertThat(order).containsExactlyElementsOf(sent.stream().map(EventEnvelope::eventId).toList());
     await().atMost(Duration.ofSeconds(20)).until(() -> OutboxTestListener.EFFECTS.get() == 3);
   }
@@ -90,8 +90,7 @@ public class OutboxInboxIT {
     // give the duplicate time to arrive and be skipped
     await().pollDelay(Duration.ofSeconds(3)).atMost(Duration.ofSeconds(10)).until(() -> true);
     assertThat(OutboxTestListener.EFFECTS.get()).isEqualTo(1);
-    long rows = jdbc.sql("SELECT count(*) FROM inbox_event WHERE event_id = :e").param("e", e.eventId().toString())
-        .query(Long.class).single();
+    long rows = inbox.findAll().stream().filter(i -> i.getEventId().equals(e.eventId().toString())).count();
     assertThat(rows).isEqualTo(1);
   }
 
@@ -102,7 +101,7 @@ public class OutboxInboxIT {
     CountDownLatch release = new CountDownLatch(1);
     TransactionTemplate tx = new TransactionTemplate(txm);
     Thread holder = new Thread(() -> tx.executeWithoutResult(s -> {
-      jdbc.sql("SELECT pg_advisory_xact_lock(hashtext(:n))").param("n", "common-lib-test").query().singleRow();
+      assertThat(outbox.tryAdvisoryXactLock("common-lib-test")).isTrue(); // held until this transaction ends
       locked.countDown();
       try {
         release.await(30, TimeUnit.SECONDS);
@@ -114,16 +113,18 @@ public class OutboxInboxIT {
     assertThat(locked.await(10, TimeUnit.SECONDS)).isTrue();
     tx.executeWithoutResult(s -> writer.write("loan-applications", TestEvents.loanSubmitted(loan)));
     await().pollDelay(Duration.ofSeconds(2)).atMost(Duration.ofSeconds(5)).until(() -> true);
-    long pending = jdbc.sql("SELECT count(*) FROM outbox_event WHERE sent_at IS NULL AND message_key = :k")
-        .param("k", loan.toString()).query(Long.class).single();
+    long pending = unsent(loan);
     assertThat(pending).as("another instance holds the leader lock, nothing is relayed").isEqualTo(1);
     release.countDown();
     holder.join();
     await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> {
-      long left = jdbc.sql("SELECT count(*) FROM outbox_event WHERE sent_at IS NULL AND message_key = :k")
-          .param("k", loan.toString()).query(Long.class).single();
+      long left = unsent(loan);
       assertThat(left).isZero();
     });
+  }
+
+  private long unsent(UUID loan) {
+    return outbox.findAll().stream().filter(o -> o.getSentAt() == null && o.getMessageKey().equals(loan.toString())).count();
   }
 
   public static List<ConsumerRecord<String, String>> readAll(String topic, Duration wait) {

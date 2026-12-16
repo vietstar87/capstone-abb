@@ -12,7 +12,8 @@ import org.springframework.stereotype.Service;
 import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.outbox.OutboxWriter;
-import vn.abbank.lo.scoring.repository.ScoringRepository;
+import vn.abbank.lo.scoring.repository.CreditAssessmentRepository;
+import vn.abbank.lo.scoring.repository.ScoringFailureRepository;
 
 /**
  * Scores a {@code LoanSubmitted}: assessment insert + outbox {@code ScoringCompleted} in the caller's transaction
@@ -25,13 +26,15 @@ public class ScoringService {
   static final String TOPIC_OUT = "scoring-results";
   private static final Logger log = LoggerFactory.getLogger(ScoringService.class);
 
-  private final ScoringRepository repo;
+  private final CreditAssessmentRepository assessments;
+  private final ScoringFailureRepository failures;
   private final OutboxWriter outbox;
   private final EnvelopeCodec codec;
   private final boolean simulatedFailures;
 
-  public ScoringService(ScoringRepository repo, OutboxWriter outbox, EnvelopeCodec codec, Environment env) {
-    this.repo = repo;
+  public ScoringService(CreditAssessmentRepository assessments, ScoringFailureRepository failures, OutboxWriter outbox, EnvelopeCodec codec, Environment env) {
+    this.assessments = assessments;
+    this.failures = failures;
     this.outbox = outbox;
     this.codec = codec;
     this.simulatedFailures = env.acceptsProfiles(Profiles.of("sim"));
@@ -40,7 +43,7 @@ public class ScoringService {
   public void score(EventEnvelope envelope) {
     JsonNode p = envelope.payload();
     UUID loanId = UUID.fromString(p.get("loanId").asText());
-    boolean failed = repo.hasFailure(loanId);
+    boolean failed = failures.existsById(loanId);
     if (failed) {
       log.info("loan {} already has a scoring_failure, not scoring again", loanId);
       return;
@@ -60,8 +63,8 @@ public class ScoringService {
     snapshot.put("amount", amount).put("termMonths", termMonths).put("declaredMonthlyIncome", income)
         .put("simulated", true);
     Instant assessedAt = Instant.now();
-    boolean inserted = repo.insertAssessment(loanId, customerId, r.score(), r.band().name(), r.rulesetVersion(),
-        snapshot.toString(), assessedAt);
+    boolean inserted = assessments.insertIfAbsent(UUID.randomUUID(), loanId, customerId, r.score(),
+        r.band().name(), r.rulesetVersion(), snapshot.toString(), assessedAt) == 1;
     if (!inserted) {
       log.info("assessment for loan {} exists, not emitting a second ScoringCompleted", loanId);
       return;

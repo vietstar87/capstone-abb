@@ -14,11 +14,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import vn.abbank.lo.common.test.InfraTestBase;
+import vn.abbank.lo.customer.repository.CustomerRepository;
 import vn.abbank.lo.common.test.TokenFactory;
 
 /** Incoming tokens still validate (JWKS is up) but the Keycloak Admin endpoint is unreachable. */
@@ -42,7 +42,7 @@ class CustomerKeycloakDownIT {
   }
 
   @Value("${local.server.port}") int port;
-  @Autowired JdbcClient jdbc;
+  @Autowired CustomerRepository customers;
 
   @Test
   void keycloakDownIsServiceUnavailableNeverEligible() throws Exception {
@@ -56,6 +56,6 @@ class CustomerKeycloakDownIT {
     JsonNode body = new com.fasterxml.jackson.databind.ObjectMapper().readTree(res.body());
     assertThat(body.get("code").asText()).isEqualTo("DEPENDENCY_UNAVAILABLE");
     assertThat(body.has("active")).isFalse();
-    assertThat(jdbc.sql("SELECT count(*) FROM customer WHERE id = :i").param("i", sub).query(Long.class).single()).isZero();
+    assertThat(customers.existsById(sub)).isFalse();
   }
 }

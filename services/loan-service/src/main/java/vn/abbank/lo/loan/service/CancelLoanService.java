@@ -5,7 +5,6 @@ import java.time.Instant;
 import java.util.UUID;
 import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -15,6 +14,7 @@ import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.outbox.OutboxWriter;
 import vn.abbank.lo.loan.dto.LoanView;
 import vn.abbank.lo.loan.model.LoanStatus;
+import vn.abbank.lo.loan.repository.LoanRepository;
 
 /**
  * Customer cancel (BR-12/BR-13): conditional update to CANCELLED from PENDING/SCORING only (the from-set comes from
@@ -25,16 +25,16 @@ import vn.abbank.lo.loan.model.LoanStatus;
 public class CancelLoanService {
 
   private final TransactionTemplate tx;
-  private final JdbcClient jdbc;
+  private final LoanRepository loans;
   private final LoanTransitions transitions;
   private final OutboxWriter outbox;
   private final EnvelopeCodec codec;
   private final LoanQueryService queries;
 
-  public CancelLoanService(PlatformTransactionManager txm, JdbcClient jdbc, LoanTransitions transitions,
+  public CancelLoanService(PlatformTransactionManager txm, LoanRepository loans, LoanTransitions transitions,
                            OutboxWriter outbox, EnvelopeCodec codec, LoanQueryService queries) {
     this.tx = new TransactionTemplate(txm);
-    this.jdbc = jdbc;
+    this.loans = loans;
     this.transitions = transitions;
     this.outbox = outbox;
     this.codec = codec;
@@ -42,8 +42,7 @@ public class CancelLoanService {
   }
 
   public LoanView cancel(UUID customerId, UUID loanId) {
-    UUID owner = jdbc.sql("SELECT customer_id FROM loan WHERE id = :id").param("id", loanId)
-        .query(UUID.class).optional().orElse(null);
+    UUID owner = loans.findCustomerIdById(loanId).orElse(null);
     if (owner == null || !owner.equals(customerId)) {
       throw new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy hồ sơ"); // never leak existence (BR-08)
     }

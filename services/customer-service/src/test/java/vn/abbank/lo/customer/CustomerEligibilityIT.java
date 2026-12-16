@@ -7,6 +7,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -14,11 +15,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
 import vn.abbank.lo.common.test.InfraTestBase;
+import vn.abbank.lo.customer.repository.CustomerRepository;
 import vn.abbank.lo.common.test.TokenFactory;
 
 /** Real PostgreSQL (Liquibase) + real Keycloak: JIT provisioning, eligibility and the internal allowlist. */
@@ -42,7 +43,7 @@ class CustomerEligibilityIT {
   }
 
   @Value("${local.server.port}") int port;
-  @Autowired JdbcClient jdbc;
+  @Autowired CustomerRepository customers;
 
   private static final HttpClient HTTP = HttpClient.newHttpClient();
 
@@ -61,15 +62,14 @@ class CustomerEligibilityIT {
   @Test
   void healthIsUpAfterLiquibase() throws Exception {
     assertThat(get("/actuator/health", null).statusCode()).isEqualTo(200);
-    assertThat(jdbc.sql("SELECT count(*) FROM customer").query(Long.class).single()).isNotNull();
+    assertThat(customers.count()).isNotNull();
   }
 
   @Test
   void enabledUserIsEligibleAndRowIsCreatedWithSubAsId() throws Exception {
     String name = KcAdmin.uniqueName();
     String sub = KcAdmin.createUser(name, "Pass-word-1");
-    assertThat(jdbc.sql("SELECT count(*) FROM customer WHERE id = :i").param("i", UUID.fromString(sub))
-        .query(Long.class).single()).isZero();
+    assertThat(customers.existsById(UUID.fromString(sub))).isFalse();
 
     HttpResponse<String> res = get("/internal/customers/" + sub + "/eligibility", loanService());
     assertThat(res.statusCode()).as(res.body()).isEqualTo(200);
@@ -78,12 +78,11 @@ class CustomerEligibilityIT {
     assertThat(body.get("active").asBoolean()).isTrue();
     assertThat(body.get("customerId").asText()).isEqualTo(sub);
 
-    var row = jdbc.sql("SELECT full_name, email, phone, active FROM customer WHERE id = :i")
-        .param("i", UUID.fromString(sub)).query().singleRow();
-    assertThat(row.get("full_name")).isEqualTo("Nguyen Test " + name);
-    assertThat(row.get("email")).isEqualTo(name + "@loan.example.test");
-    assertThat(row.get("phone")).as("Keycloak user profile keeps no phone here").isNull();
-    assertThat(row.get("active")).isEqualTo(true);
+    var row = customers.findById(UUID.fromString(sub)).orElseThrow();
+    assertThat(row.getFullName()).isEqualTo("Nguyen Test " + name);
+    assertThat(row.getEmail()).isEqualTo(name + "@loan.example.test");
+    assertThat(row.getPhone()).as("Keycloak user profile keeps no phone here").isNull();
+    assertThat(row.isActive()).isTrue();
   }
 
   @Test
@@ -99,8 +98,7 @@ class CustomerEligibilityIT {
     JsonNode body = KcAdmin.json(get("/internal/customers/" + sub + "/eligibility", svc).body());
     assertThat(body.get("exists").asBoolean()).isTrue();
     assertThat(body.get("active").asBoolean()).as("no cache: disable takes effect at once").isFalse();
-    assertThat(jdbc.sql("SELECT active FROM customer WHERE id = :i").param("i", UUID.fromString(sub))
-        .query(Boolean.class).single()).isFalse();
+    assertThat(customers.findById(UUID.fromString(sub)).orElseThrow().isActive()).isFalse();
 
     // /me with the still-valid token shows the refreshed state, and re-enabling flips it back
     assertThat(KcAdmin.json(get("/api/v1/customers/me", userToken).body()).get("active").asBoolean()).isFalse();
@@ -117,8 +115,7 @@ class CustomerEligibilityIT {
     JsonNode body = KcAdmin.json(res.body());
     assertThat(body.get("exists").asBoolean()).isFalse();
     assertThat(body.get("active").asBoolean()).isFalse();
-    assertThat(jdbc.sql("SELECT count(*) FROM customer WHERE id = :i").param("i", unknown).query(Long.class).single())
-        .isZero();
+    assertThat(customers.existsById(unknown)).isFalse();
     assertThat(get("/internal/customers/not-a-uuid/eligibility", loanService()).statusCode()).isEqualTo(400);
   }
 
@@ -132,12 +129,10 @@ class CustomerEligibilityIT {
     assertThat(body.get("id").asText()).isEqualTo(sub);
     assertThat(body.get("active").asBoolean()).isTrue();
     assertThat(body.get("fullName").asText()).isEqualTo("Customer Seed");
-    assertThat(jdbc.sql("SELECT count(*) FROM customer WHERE id = :i").param("i", UUID.fromString(sub))
-        .query(Long.class).single()).isEqualTo(1L);
+    assertThat(customers.findAllById(List.of(UUID.fromString(sub)))).hasSize(1);
     // repeated calls keep exactly one row
     get("/api/v1/customers/me", token);
-    assertThat(jdbc.sql("SELECT count(*) FROM customer WHERE id = :i").param("i", UUID.fromString(sub))
-        .query(Long.class).single()).isEqualTo(1L);
+    assertThat(customers.findAllById(List.of(UUID.fromString(sub)))).hasSize(1);
     assertThat(get("/api/v1/customers/me", TokenFactory.user("officer1", "Officer-pass-1")).statusCode())
         .as("OFFICER is not a CUSTOMER").isEqualTo(403);
   }

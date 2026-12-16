@@ -36,12 +36,11 @@ class DeadLetterFlowIT extends ScoringITBase {
   }
 
   private long failureRows(UUID loan) {
-    return jdbc.sql("SELECT count(*) FROM scoring_failure WHERE loan_id = :l").param("l", loan).query(Long.class).single();
+    return failures(loan);
   }
 
   private long failedEventsInOutbox(UUID loan) {
-    return jdbc.sql("SELECT count(*) FROM outbox_event WHERE message_key = :k AND event_type = 'ScoringFailed' "
-        + "AND topic = 'scoring-results'").param("k", loan.toString()).query(Long.class).single();
+    return outboxRows(loan, "ScoringFailed", "scoring-results");
   }
 
   /** Reads the whole topic from the start and returns the records whose key is the loan id. */
@@ -97,10 +96,8 @@ class DeadLetterFlowIT extends ScoringITBase {
     assertThat(failureRows(loan)).isEqualTo(1);
     assertThat(assessments(loan)).isZero();
     assertThat(failedEventsInOutbox(loan)).isEqualTo(1);
-    assertThat(jdbc.sql("SELECT count(*) FROM inbox_event WHERE event_id = :e AND outcome = 'DEAD_LETTERED'")
-        .param("e", event.eventId().toString()).query(Long.class).single()).isEqualTo(1);
-    assertThat(jdbc.sql("SELECT count(*) FROM outbox_event WHERE message_key = :k AND topic = 'loan-applications.DLT'")
-        .param("k", loan.toString()).query(Long.class).single()).isEqualTo(1);
+    assertThat(inboxRows("DEAD_LETTERED", event.eventId().toString())).isEqualTo(1);
+    assertThat(outboxRows(loan, null, "loan-applications.DLT")).isEqualTo(1);
 
     List<ConsumerRecord<String, String>> dlt = recordsFor("loan-applications.DLT", loan);
     assertThat(dlt).hasSize(1);

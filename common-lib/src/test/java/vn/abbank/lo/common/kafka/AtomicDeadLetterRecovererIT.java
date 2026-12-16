@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -40,7 +39,7 @@ class AtomicDeadLetterRecovererIT {
 
   @Autowired KafkaTemplate<String, String> kafka;
   @Autowired EnvelopeCodec codec;
-  @Autowired JdbcClient jdbc;
+  @Autowired vn.abbank.lo.common.inbox.InboxEventRepository inbox;
 
   @BeforeEach
   void reset() {
@@ -71,8 +70,8 @@ class AtomicDeadLetterRecovererIT {
     assertThat(mine.get(0).value()).isEqualTo(json); // byte-for-byte copy
     assertThat(new String(mine.get(0).headers().lastHeader("x-consumer-group").value())).isEqualTo("common-lib-test");
 
-    String outcome = jdbc.sql("SELECT outcome FROM inbox_event WHERE event_id = :e AND consumer = 'common-lib-test'")
-        .param("e", e.eventId().toString()).query(String.class).single();
+    String outcome = inbox.findById(new vn.abbank.lo.common.inbox.InboxEvent.Key(e.eventId().toString(), "common-lib-test"))
+        .orElseThrow().getOutcome();
     assertThat(outcome).isEqualTo("DEAD_LETTERED");
   }
 

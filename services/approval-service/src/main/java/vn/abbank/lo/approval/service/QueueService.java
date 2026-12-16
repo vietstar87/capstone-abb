@@ -1,6 +1,6 @@
 package vn.abbank.lo.approval.service;
 
-import vn.abbank.lo.approval.repository.ApprovalStore;
+import vn.abbank.lo.approval.repository.ApprovalQueueRepository;
 import vn.abbank.lo.approval.model.QueueEntry;
 
 import java.util.ArrayList;
@@ -18,10 +18,10 @@ public class QueueService {
 
   private static final int BATCH = 100;
 
-  private final ApprovalStore store;
+  private final ApprovalQueueRepository store;
   private final LoanStatusClient loans;
 
-  public QueueService(ApprovalStore store, LoanStatusClient loans) {
+  public QueueService(ApprovalQueueRepository store, LoanStatusClient loans) {
     this.store = store;
     this.loans = loans;
   }
@@ -34,7 +34,7 @@ public class QueueService {
       Map<UUID, String> status = loans.statuses(chunk.stream().map(QueueEntry::loanId).toList());
       Set<UUID> dead = chunk.stream().map(QueueEntry::loanId)
           .filter(id -> "CANCELLED".equals(status.get(id)) || "FAILED".equals(status.get(id))).collect(Collectors.toSet());
-      store.voidEntries(dead);
+      dead.forEach(id -> store.transition(id, "QUEUED", "VOID"));
       chunk.stream().filter(e -> "WAITING_APPROVAL".equals(status.get(e.loanId()))).forEach(visible::add);
     }
     return visible;

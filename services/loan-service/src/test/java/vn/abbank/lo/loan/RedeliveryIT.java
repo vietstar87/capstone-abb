@@ -53,8 +53,8 @@ class RedeliveryIT extends LoanITBase {
     UUID id = submitOk(15_000_000L);
     awaitStatus(id, "SCORING");
     EventEnvelope e = scoringCompleted(id, "ELIGIBLE");
-    jdbc.sql("INSERT INTO inbox_event(event_id, consumer, outcome) VALUES (:e, 'loan-service', 'DEAD_LETTERED')")
-        .param("e", e.eventId().toString()).update();
+    exec("INSERT INTO inbox_event(event_id, consumer, outcome) VALUES (?, 'loan-service', 'DEAD_LETTERED')",
+        e.eventId().toString());
 
     publish("scoring-results", e); // no replay header: the dead-lettered row blocks it
     awaitScoringTopicDrained();
@@ -66,7 +66,7 @@ class RedeliveryIT extends LoanITBase {
     awaitScoringTopicDrained();
     assertThat(historyRows(id, "WAITING_APPROVAL")).isEqualTo(1);
     assertThat(rejections(id)).isZero();
-    assertThat(jdbc.sql("SELECT outcome FROM inbox_event WHERE event_id = :e AND consumer = 'loan-service'")
-        .param("e", e.eventId().toString()).query(String.class).single()).isEqualTo("PROCESSED");
+    assertThat(string("SELECT outcome FROM inbox_event WHERE event_id = ? AND consumer = 'loan-service'",
+        e.eventId().toString())).isEqualTo("PROCESSED");
   }
 }

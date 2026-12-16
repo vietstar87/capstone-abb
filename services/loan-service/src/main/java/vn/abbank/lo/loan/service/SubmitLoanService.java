@@ -9,7 +9,6 @@ import java.util.regex.Pattern;
 import org.slf4j.MDC;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -22,8 +21,13 @@ import vn.abbank.lo.loan.dto.LoanView;
 import vn.abbank.lo.loan.dto.SubmitLoanRequest;
 import vn.abbank.lo.loan.client.CustomerClient;
 import vn.abbank.lo.loan.model.Loan;
+import vn.abbank.lo.loan.model.IdempotencyKey;
 import vn.abbank.lo.loan.model.LoanIdGenerator;
+import vn.abbank.lo.loan.model.LoanStatus;
+import vn.abbank.lo.loan.model.LoanStatusHistory;
+import vn.abbank.lo.loan.repository.IdempotencyKeyRepository;
 import vn.abbank.lo.loan.repository.LoanRepository;
+import vn.abbank.lo.loan.repository.LoanStatusHistoryRepository;
 
 /**
  * Idempotent submit (BR-03, BR-10). Order: key lookup (no Customer call on a hit), eligibility, then ONE
@@ -39,21 +43,23 @@ public class SubmitLoanService {
   private static final Pattern KEY = Pattern.compile("[A-Za-z0-9_-]{16,64}");
   private static final String UQ_ACTIVE = "uq_loan_one_active";
 
-  private final JdbcClient jdbc;
   private final TransactionTemplate tx;
+  private final IdempotencyKeyRepository keys;
   private final LoanRepository loans;
+  private final LoanStatusHistoryRepository history;
   private final LoanIdGenerator ids;
   private final CustomerClient customers;
   private final OutboxWriter outbox;
   private final EnvelopeCodec codec;
   private final LoanQueryService queries;
 
-  public SubmitLoanService(JdbcClient jdbc, PlatformTransactionManager txm, LoanRepository loans,
-                           LoanIdGenerator ids, CustomerClient customers, OutboxWriter outbox, EnvelopeCodec codec,
-                           LoanQueryService queries) {
-    this.jdbc = jdbc;
+  public SubmitLoanService(PlatformTransactionManager txm, IdempotencyKeyRepository keys, LoanRepository loans,
+                           LoanStatusHistoryRepository history, LoanIdGenerator ids, CustomerClient customers,
+                           OutboxWriter outbox, EnvelopeCodec codec, LoanQueryService queries) {
     this.tx = new TransactionTemplate(txm);
+    this.keys = keys;
     this.loans = loans;
+    this.history = history;
     this.ids = ids;
     this.customers = customers;
     this.outbox = outbox;
@@ -99,14 +105,11 @@ public class SubmitLoanService {
   }
 
   private Optional<Result> replay(UUID customerId, String key, String hash) {
-    record Row(String hash, UUID loanId) {}
-    Optional<Row> row = jdbc.sql("SELECT request_hash, loan_id FROM idempotency_key WHERE customer_id = :c AND key = :k")
-        .param("c", customerId).param("k", key)
-        .query((rs, i) -> new Row(rs.getString("request_hash"), rs.getObject("loan_id", UUID.class))).optional();
+    Optional<IdempotencyKey> row = keys.findById(new IdempotencyKey.Id(customerId, key));
     if (row.isEmpty()) {
       return Optional.empty();
     }
-    if (!row.get().hash().equals(hash)) {
+    if (!row.get().requestHash().equals(hash)) {
       throw new ApiException(HttpStatus.CONFLICT, "IDEMPOTENCY_KEY_REUSED",
           "Idempotency-Key này đã được dùng cho một yêu cầu khác");
     }
@@ -115,15 +118,12 @@ public class SubmitLoanService {
 
   private void insertAll(UUID loanId, UUID customerId, String key, String hash, SubmitLoanRequest r) {
     Instant now = Instant.now().truncatedTo(ChronoUnit.MICROS);
-    jdbc.sql("INSERT INTO idempotency_key(customer_id, key, request_hash, loan_id, created_at) "
-            + "VALUES (:c, :k, :h, :l, :t)")
-        .param("c", customerId).param("k", key).param("h", hash).param("l", loanId)
-        .param("t", java.sql.Timestamp.from(now)).update();
+    // idempotency_key first (a duplicate key must fail before anything else), flushed so 23505 surfaces here;
+    // the FK to loan is deferred, the loan row follows in the same transaction
+    keys.saveAndFlush(new IdempotencyKey(customerId, key, hash, loanId, now));
     loans.saveAndFlush(Loan.pending(loanId, customerId, r.amount(), r.termMonths(), r.purpose(),
         r.declaredMonthlyIncome(), r.currency(), now));
-    jdbc.sql("INSERT INTO loan_status_history(loan_id, from_status, to_status, cause, occurred_at) "
-            + "VALUES (:l, NULL, 'PENDING', 'SUBMITTED', :t)")
-        .param("l", loanId).param("t", java.sql.Timestamp.from(now)).update();
+    history.save(new LoanStatusHistory(loanId, null, LoanStatus.PENDING.name(), "SUBMITTED", null, now));
     ObjectNode p = codec.mapper().createObjectNode();
     p.put("loanId", loanId.toString());
     p.put("customerId", customerId.toString());

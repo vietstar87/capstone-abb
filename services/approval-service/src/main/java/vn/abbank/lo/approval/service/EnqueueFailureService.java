@@ -11,7 +11,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import vn.abbank.lo.approval.repository.ApprovalStore;
+import vn.abbank.lo.approval.repository.ApprovalQueueRepository;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.outbox.OutboxWriter;
 
@@ -32,11 +32,11 @@ public class EnqueueFailureService {
   private static final int PURPOSE_MAX = 500;
   private static final Set<String> BANDS = Set.of("ELIGIBLE", "MANUAL_REVIEW", "NOT_ELIGIBLE");
 
-  private final ApprovalStore store;
+  private final ApprovalQueueRepository store;
   private final OutboxWriter outbox;
   private final ObjectMapper mapper = new ObjectMapper();
 
-  public EnqueueFailureService(ApprovalStore store, OutboxWriter outbox) {
+  public EnqueueFailureService(ApprovalQueueRepository store, OutboxWriter outbox) {
     this.store = store;
     this.outbox = outbox;
   }
@@ -55,7 +55,7 @@ public class EnqueueFailureService {
     }
     JsonNode payload = envelope.map(EventEnvelope::payload).orElse(null);
     boolean recorded = payload != null && insertFailedRow(loanId, payload);
-    if (!recorded && store.exists(loanId)) {
+    if (!recorded && store.existsById(loanId)) {
       return; // already queued, decided, void or failed: never overwritten, never announced twice
     }
     ObjectNode p = mapper.createObjectNode();
@@ -80,7 +80,7 @@ public class EnqueueFailureService {
       }
       return store.insertEnqueueFailed(loanId, UUID.fromString(p.get("customerId").asText()), p.get("amount").asLong(),
           p.get("termMonths").asInt(), purpose.length() > PURPOSE_MAX ? purpose.substring(0, PURPOSE_MAX) : purpose,
-          p.get("declaredMonthlyIncome").asLong(), p.get("score").asInt(), band);
+          p.get("declaredMonthlyIncome").asLong(), p.get("score").asInt(), band) == 1;
     } catch (NullPointerException | IllegalArgumentException e) {
       // Payload too damaged to build a row (NOT NULL columns): the signal to Loan is still sent below.
       log.warn("cannot record ENQUEUE_FAILED row for loan {}: {}", loanId, e.toString());

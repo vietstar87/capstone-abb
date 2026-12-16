@@ -48,13 +48,13 @@ class ReadModelIT extends AdminITSupport {
   }
 
   private Long failedEventRow(String topic, UUID loan) {
-    return jdbc.sql("SELECT max(id) FROM failed_event WHERE topic = :t AND loan_id = :l")
-        .param("t", topic).param("l", loan).query(Long.class).optional().orElse(null);
+    return scalar(Long.class, "select max(f.id) from FailedEvent f where f.topic = :t and f.loanId = :l",
+        "t", topic, "l", loan);
   }
 
   private long outboxRows(String topic, UUID loan) {
-    return jdbc.sql("SELECT count(*) FROM outbox_event WHERE topic = :t AND message_key = :k")
-        .param("t", topic).param("k", loan.toString()).query(Long.class).single();
+    return scalar(Long.class, "select count(o) from OutboxEvent o where o.topic = :t and o.messageKey = :k",
+        "t", topic, "k", loan.toString());
   }
 
   @Test
@@ -205,9 +205,9 @@ class ReadModelIT extends AdminITSupport {
     // not JSON at all: no eventId, key is not a loan id
     publishRaw("approval-decisions.DLT", "not-a-loan-id", "}{ poison", "x-consumer-group", "loan-service",
         "x-exception", "PoisonMessageException: record is not valid JSON");
-    await().atMost(WAIT).until(() -> jdbc.sql("SELECT count(*) FROM failed_event WHERE message_key = 'not-a-loan-id'")
-        .query(Long.class).single() == 1);
-    long poison = jdbc.sql("SELECT id FROM failed_event WHERE message_key = 'not-a-loan-id'").query(Long.class).single();
+    await().atMost(WAIT).until(() -> scalar(Long.class,
+        "select count(f) from FailedEvent f where f.messageKey = 'not-a-loan-id'") == 1);
+    long poison = scalar(Long.class, "select f.id from FailedEvent f where f.messageKey = 'not-a-loan-id'");
     Resp r1 = post("/api/v1/admin/failed-events/" + poison + "/replay", admin1(), null);
     assertThat(r1.status()).isEqualTo(409);
     assertThat(r1.code()).isEqualTo("REPLAY_NOT_ALLOWED");
@@ -235,8 +235,8 @@ class ReadModelIT extends AdminITSupport {
     long id = failedEventIdFor("loan-applications.DLT", loan);
     assertThat(post("/api/v1/admin/failed-events/" + id + "/replay", admin1(), null).status()).isEqualTo(200);
     await().atMost(WAIT).until(() -> outboxRows("loan-applications", loan) == 1
-        && jdbc.sql("SELECT count(*) FROM outbox_event WHERE sent_at IS NOT NULL AND topic = 'loan-applications' "
-            + "AND message_key = :k").param("k", loan.toString()).query(Long.class).single() == 1);
+        && scalar(Long.class, "select count(o) from OutboxEvent o where o.sentAt is not null "
+            + "and o.topic = 'loan-applications' and o.messageKey = :k", "k", loan.toString()) == 1);
     assertThat(statusOf(loan)).isEqualTo("FAILED");
   }
 

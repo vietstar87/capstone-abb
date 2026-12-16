@@ -41,17 +41,17 @@ class TransientFaultLatencyIT extends LoanITBase {
 
   @AfterEach
   void removeFaults() {
-    jdbc.sql("DROP TRIGGER IF EXISTS trg_test_fault ON loan_status_history").update();
-    jdbc.sql("DROP FUNCTION IF EXISTS test_transient_fault()").update();
-    jdbc.sql("DROP SEQUENCE IF EXISTS test_fault_scoring").update();
-    jdbc.sql("DROP SEQUENCE IF EXISTS test_fault_waiting").update();
+    exec("DROP TRIGGER IF EXISTS trg_test_fault ON loan_status_history");
+    exec("DROP FUNCTION IF EXISTS test_transient_fault()");
+    exec("DROP SEQUENCE IF EXISTS test_fault_scoring");
+    exec("DROP SEQUENCE IF EXISTS test_fault_waiting");
   }
 
   /** The first write of each target status fails with a retryable SQLSTATE (40001), later writes succeed. */
   private void injectOneDatabaseFaultPerHop() {
-    jdbc.sql("CREATE SEQUENCE test_fault_scoring").update();
-    jdbc.sql("CREATE SEQUENCE test_fault_waiting").update();
-    jdbc.sql("""
+    exec("CREATE SEQUENCE test_fault_scoring");
+    exec("CREATE SEQUENCE test_fault_waiting");
+    exec("""
         CREATE FUNCTION test_transient_fault() RETURNS trigger AS $$
         BEGIN
           IF NEW.to_status = 'SCORING' AND nextval('test_fault_scoring') = 1 THEN
@@ -63,9 +63,9 @@ class TransientFaultLatencyIT extends LoanITBase {
           RETURN NEW;
         END;
         $$ LANGUAGE plpgsql
-        """).update();
-    jdbc.sql("CREATE TRIGGER trg_test_fault BEFORE INSERT ON loan_status_history "
-        + "FOR EACH ROW EXECUTE FUNCTION test_transient_fault()").update();
+        """);
+    exec("CREATE TRIGGER trg_test_fault BEFORE INSERT ON loan_status_history "
+        + "FOR EACH ROW EXECUTE FUNCTION test_transient_fault()");
   }
 
   @Test
@@ -86,8 +86,7 @@ class TransientFaultLatencyIT extends LoanITBase {
 
     assertThat(count("SELECT last_value FROM test_fault_scoring")).as("SCORING fault fired").isGreaterThanOrEqualTo(2);
     assertThat(count("SELECT last_value FROM test_fault_waiting")).as("WAITING_APPROVAL fault fired").isGreaterThanOrEqualTo(2);
-    List<String> path = jdbc.sql("SELECT to_status FROM loan_status_history WHERE loan_id = :i ORDER BY id")
-        .param("i", id).query(String.class).list();
+    List<String> path = strings("SELECT to_status FROM loan_status_history WHERE loan_id = ? ORDER BY id", id);
     assertThat(path).containsExactly("PENDING", "SCORING", "WAITING_APPROVAL");
     assertThat(historyRows(id, "FAILED")).isZero();
   }

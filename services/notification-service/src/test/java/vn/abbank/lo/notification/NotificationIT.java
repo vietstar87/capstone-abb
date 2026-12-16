@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.EntityManager;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -26,7 +27,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.MessageListenerContainer;
@@ -38,6 +38,7 @@ import vn.abbank.lo.common.test.InfraTestBase;
 import vn.abbank.lo.common.test.TokenFactory;
 import vn.abbank.lo.notification.consumer.LoanFailedConsumer;
 import vn.abbank.lo.notification.consumer.NotificationConsumers;
+import vn.abbank.lo.notification.repository.NotificationRepository;
 
 /** SIMULATED customer notifications driven only by events, against real PostgreSQL, Kafka and Keycloak. */
 @SpringBootTest(classes = NotificationApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -68,7 +69,8 @@ class NotificationIT {
   }
 
   @Value("${local.server.port}") int port;
-  @Autowired JdbcClient jdbc;
+  @Autowired EntityManager em;
+  @Autowired NotificationRepository notificationRepo;
   @Autowired EnvelopeCodec codec;
   @Autowired KafkaTemplate<String, String> kafka;
   @Autowired KafkaListenerEndpointRegistry registry;
@@ -120,16 +122,17 @@ class NotificationIT {
 
   // ---- helpers ---------------------------------------------------------------------------------------------
 
-  private long count(String sql, Object... params) {
-    JdbcClient.StatementSpec s = jdbc.sql(sql);
-    for (Object p : params) {
-      s = s.param(p);
+  /** JPQL count with positional parameters. */
+  private long count(String jpql, Object... params) {
+    var q = em.createQuery(jpql, Long.class);
+    for (int i = 0; i < params.length; i++) {
+      q.setParameter(i + 1, params[i]);
     }
-    return s.query(Long.class).single();
+    return q.getSingleResult();
   }
 
   private long notifications(UUID loan, String type) {
-    return count("SELECT count(*) FROM notification WHERE loan_id = ? AND type = ?", loan, type);
+    return count("SELECT count(n) FROM Notification n WHERE n.loanId = ?1 AND n.type = ?2", loan, type);
   }
 
   /** One partition per topic: once the marker's notification exists, every earlier record was consumed. */
@@ -188,7 +191,7 @@ class NotificationIT {
     assertThat(notifications(c, "DISBURSEMENT_COMPENSATED")).isEqualTo(1);
     assertThat(notifications(f, "LOAN_FAILED")).isEqualTo(1);
     for (UUID loan : List.of(a, r, d, c, f)) {
-      assertThat(count("SELECT count(*) FROM notification WHERE loan_id = ?", loan)).isEqualTo(1);
+      assertThat(count("SELECT count(n) FROM Notification n WHERE n.loanId = ?1", loan)).isEqualTo(1);
       Resp internal = call("GET", "/internal/notifications?loanId=" + loan, verifier());
       assertThat(internal.status()).isEqualTo(200);
       assertThat(internal.body()).hasSize(1);
@@ -209,7 +212,7 @@ class NotificationIT {
     barrier("approval-decisions", "APPROVED", l -> approved(l, UUID.randomUUID()));
     barrier("disbursements", "DISBURSED", l -> disbursed(l, UUID.randomUUID()));
     barrier("loan-applications", "LOAN_FAILED", l -> loanFailed(l, UUID.randomUUID()));
-    assertThat(count("SELECT count(*) FROM notification WHERE loan_id = ?", loan)).isZero();
+    assertThat(count("SELECT count(n) FROM Notification n WHERE n.loanId = ?1", loan)).isZero();
   }
 
   @Test
@@ -217,8 +220,7 @@ class NotificationIT {
     UUID loan = UUID.randomUUID();
     send("approval-decisions", rejected(loan, UUID.randomUUID(), "INSUFFICIENT_INCOME"));
     await().atMost(Duration.ofSeconds(30)).until(() -> notifications(loan, "REJECTED") == 1);
-    String content = jdbc.sql("SELECT content FROM notification WHERE loan_id = :l").param("l", loan)
-        .query(String.class).single();
+    String content = notificationRepo.findByLoanIdOrderByCreatedAtAscIdAsc(loan).get(0).getContent();
     assertThat(content).contains("thu nhập chưa đáp ứng yêu cầu").contains("SIMULATED");
     assertThat(content.toLowerCase()).doesNotContain("score").doesNotContain("điểm").doesNotContain("ghi chú");
     // the content only ever carries the loan id and the label: no number other than the loan id appears
@@ -245,18 +247,16 @@ class NotificationIT {
     List<String> loans = list.body().get("items").findValuesAsText("loanId");
     assertThat(loans).contains(mine1.toString(), mine2.toString()).doesNotContain(theirs.toString());
     assertThat(list.body().get("unreadCount").asLong())
-        .isEqualTo(count("SELECT count(*) FROM notification WHERE customer_id = ? AND read_at IS NULL", me));
+        .isEqualTo(notificationRepo.countByCustomerIdAndReadAtIsNull(me));
     assertThat(list.body().get("items").findValuesAsText("customerId")).isEmpty(); // not echoed
 
-    UUID theirId = jdbc.sql("SELECT id FROM notification WHERE loan_id = :l").param("l", theirs)
-        .query(UUID.class).single();
+    UUID theirId = notificationRepo.findByLoanIdOrderByCreatedAtAscIdAsc(theirs).get(0).getId();
     Resp denied = call("POST", "/api/v1/notifications/" + theirId + "/read", token);
     assertThat(denied.status()).isEqualTo(404);
     assertThat(denied.body().get("code").asText()).isEqualTo("NOT_FOUND");
-    assertThat(count("SELECT count(*) FROM notification WHERE id = ? AND read_at IS NOT NULL", theirId)).isZero();
+    assertThat(count("SELECT count(n) FROM Notification n WHERE n.id = ?1 AND n.readAt IS NOT NULL", theirId)).isZero();
 
-    UUID myId = jdbc.sql("SELECT id FROM notification WHERE loan_id = :l").param("l", mine1)
-        .query(UUID.class).single();
+    UUID myId = notificationRepo.findByLoanIdOrderByCreatedAtAscIdAsc(mine1).get(0).getId();
     long before = list.body().get("unreadCount").asLong();
     Resp read = call("POST", "/api/v1/notifications/" + myId + "/read", token);
     assertThat(read.status()).isEqualTo(200);

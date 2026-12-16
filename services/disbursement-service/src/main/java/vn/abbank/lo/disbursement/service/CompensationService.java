@@ -5,12 +5,13 @@ import java.time.Instant;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.outbox.OutboxWriter;
+import vn.abbank.lo.disbursement.repository.DisbursementCompensationRepository;
+import vn.abbank.lo.disbursement.repository.DisbursementRepository;
 
 /**
  * SIMULATED compensation (BR-16). One transaction moves {@code PROCESSING -> FAILED -> COMPENSATED}, writes the
@@ -25,12 +26,15 @@ public class CompensationService {
   public static final String TOPIC = "disbursements";
   static final String PRODUCER = "disbursement-service";
 
-  private final JdbcClient jdbc;
+  private final DisbursementRepository disbursements;
+  private final DisbursementCompensationRepository compensations;
   private final OutboxWriter outbox;
   private final EnvelopeCodec codec;
 
-  public CompensationService(JdbcClient jdbc, OutboxWriter outbox, EnvelopeCodec codec) {
-    this.jdbc = jdbc;
+  public CompensationService(DisbursementRepository disbursements, DisbursementCompensationRepository compensations,
+      OutboxWriter outbox, EnvelopeCodec codec) {
+    this.disbursements = disbursements;
+    this.compensations = compensations;
     this.outbox = outbox;
     this.codec = codec;
   }
@@ -43,21 +47,13 @@ public class CompensationService {
    */
   @Transactional
   public boolean compensate(UUID loanId, UUID customerId, long amount, String reason, String traceId) {
-    jdbc.sql("INSERT INTO disbursement(id, loan_id, customer_id, amount, status) VALUES (:id, :l, :c, :a, 'PROCESSING') "
-            + "ON CONFLICT (loan_id) DO NOTHING")
-        .param("id", UUID.randomUUID()).param("l", loanId).param("c", customerId).param("a", amount).update();
+    disbursements.startIfAbsent(UUID.randomUUID(), loanId, customerId, amount);
     String shortReason = reason.length() > 500 ? reason.substring(0, 500) : reason;
-    int failed = jdbc.sql("UPDATE disbursement SET status = 'FAILED', failure_reason = :r, updated_at = now() "
-            + "WHERE loan_id = :l AND status = 'PROCESSING'")
-        .param("r", shortReason).param("l", loanId).update();
-    if (failed == 0) {
+    if (disbursements.markFailedIfProcessing(loanId, shortReason) == 0) {
       return false;
     }
-    int inserted = jdbc.sql("INSERT INTO disbursement_compensation(loan_id, reason) VALUES (:l, :r) "
-            + "ON CONFLICT (loan_id) DO NOTHING")
-        .param("l", loanId).param("r", shortReason).update();
-    jdbc.sql("UPDATE disbursement SET status = 'COMPENSATED', updated_at = now() WHERE loan_id = :l")
-        .param("l", loanId).update();
+    int inserted = compensations.insertIfAbsent(loanId, shortReason);
+    disbursements.markCompensated(loanId);
     if (inserted == 1) {
       Instant now = Instant.now();
       ObjectNode f = codec.mapper().createObjectNode();

@@ -1,16 +1,21 @@
 package vn.abbank.lo.loan.service;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import vn.abbank.lo.common.cache.CacheAsideSupport;
+import vn.abbank.lo.loan.model.LoanEventRejection;
+import vn.abbank.lo.loan.model.LoanStatusHistory;
+import vn.abbank.lo.loan.repository.LoanEventRejectionRepository;
 import vn.abbank.lo.loan.repository.LoanRepository;
+import vn.abbank.lo.loan.repository.LoanStatusHistoryRepository;
 import vn.abbank.lo.loan.model.LoanStatus;
 import vn.abbank.lo.loan.model.TransitionRules;
 
@@ -26,13 +31,16 @@ public class LoanTransitions {
 
   private final LoanRepository loans;
   private final TransitionRules rules;
-  private final JdbcClient jdbc;
+  private final LoanStatusHistoryRepository history;
+  private final LoanEventRejectionRepository rejections;
   private final CacheAsideSupport cache;
 
-  public LoanTransitions(LoanRepository loans, TransitionRules rules, JdbcClient jdbc, CacheAsideSupport cache) {
+  public LoanTransitions(LoanRepository loans, TransitionRules rules, LoanStatusHistoryRepository history,
+                         LoanEventRejectionRepository rejections, CacheAsideSupport cache) {
     this.loans = loans;
     this.rules = rules;
-    this.jdbc = jdbc;
+    this.history = history;
+    this.rejections = rejections;
     this.cache = cache;
   }
 
@@ -47,10 +55,8 @@ public class LoanTransitions {
     if (moved.isEmpty()) {
       return Optional.empty();
     }
-    jdbc.sql("INSERT INTO loan_status_history(loan_id, from_status, to_status, cause, event_id) "
-            + "VALUES (:l, :f, :t, :c, :e)")
-        .param("l", loanId).param("f", moved.get(0)).param("t", to.name()).param("c", cause).param("e", eventId)
-        .update();
+    history.saveAndFlush(new LoanStatusHistory(loanId, moved.get(0), to.name(), cause, eventId,
+        Instant.now().truncatedTo(ChronoUnit.MICROS)));
     log.info("loan transition loanId={} from={} to={} cause={}", loanId, moved.get(0), to, cause);
     evictAfterCommit(loanId);
     return Optional.of(LoanStatus.valueOf(moved.get(0)));
@@ -58,8 +64,7 @@ public class LoanTransitions {
 
   /** Explicit record of the losing side of a rejected transition (BR-13). */
   public void reject(UUID loanId, UUID eventId, String eventType, LoanStatus wanted) {
-    String current = jdbc.sql("SELECT status FROM loan WHERE id = :id").param("id", loanId)
-        .query(String.class).optional().orElse(null);
+    String current = loans.findStatusById(loanId).orElse(null);
     String reason = current == null
         ? "LOAN_NOT_FOUND"
         : "Hồ sơ đang ở trạng thái " + current + ", không thể chuyển sang " + wanted;
@@ -67,14 +72,12 @@ public class LoanTransitions {
   }
 
   public Optional<LoanStatus> currentStatus(UUID loanId) {
-    return jdbc.sql("SELECT status FROM loan WHERE id = :id").param("id", loanId)
-        .query(String.class).optional().map(LoanStatus::valueOf);
+    return loans.findStatusById(loanId).map(LoanStatus::valueOf);
   }
 
   /** Records a rejection with an explicit reason (logged at WARN, never silent). */
   public void reject(UUID loanId, UUID eventId, String eventType, String reason) {
-    jdbc.sql("INSERT INTO loan_event_rejection(loan_id, event_id, event_type, reason) VALUES (:l, :e, :t, :r)")
-        .param("l", loanId).param("e", eventId).param("t", eventType).param("r", reason).update();
+    rejections.saveAndFlush(new LoanEventRejection(loanId, eventId, eventType, reason));
     log.warn("event {} ({}) rejected for loan {}: {}", eventId, eventType, loanId, reason);
   }
 

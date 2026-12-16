@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import vn.abbank.lo.approval.model.QueueEntry;
-import vn.abbank.lo.approval.repository.ApprovalStore;
+import vn.abbank.lo.approval.repository.ApprovalQueueRepository;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.outbox.OutboxWriter;
 
@@ -22,11 +22,11 @@ public class QueueIntakeService {
 
   public static final String DECISIONS_TOPIC = "approval-decisions";
 
-  private final ApprovalStore store;
+  private final ApprovalQueueRepository store;
   private final OutboxWriter outbox;
   private final ObjectMapper mapper = new ObjectMapper();
 
-  public QueueIntakeService(ApprovalStore store, OutboxWriter outbox) {
+  public QueueIntakeService(ApprovalQueueRepository store, OutboxWriter outbox) {
     this.store = store;
     this.outbox = outbox;
   }
@@ -40,7 +40,8 @@ public class QueueIntakeService {
         p.get("purpose").asText(), p.get("declaredMonthlyIncome").asLong(), p.get("score").asInt(),
         p.get("band").asText(), queuedAt);
     // ON CONFLICT guards a second ScoringCompleted with a different eventId; only a new row announces ApprovalQueued.
-    if (store.insertQueued(entry, event.traceId())) {
+    if (store.insertQueued(loanId, customerId, entry.amount(), entry.termMonths(), entry.purpose(),
+        entry.declaredMonthlyIncome(), entry.score(), entry.band(), queuedAt, event.traceId()) == 1) {
       log.info("queue entry created loanId={} band={}", loanId, entry.band());
       ObjectNode out = mapper.createObjectNode();
       out.put("loanId", loanId.toString());

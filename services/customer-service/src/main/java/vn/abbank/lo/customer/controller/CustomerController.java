@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import vn.abbank.lo.common.error.ApiException;
-import vn.abbank.lo.customer.repository.CustomerRepository.CustomerRow;
+import vn.abbank.lo.customer.dto.CustomerRow;
 import vn.abbank.lo.customer.service.CustomerService;
 import vn.abbank.lo.customer.service.CustomerService.Eligibility;
 

@@ -1,7 +1,5 @@
 package vn.abbank.lo.admin.service;
 
-import vn.abbank.lo.admin.repository.PermissionLogStore;
-
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Set;
@@ -9,7 +7,7 @@ import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -17,6 +15,9 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 import vn.abbank.lo.admin.dto.AccountView;
 import vn.abbank.lo.admin.dto.CreateAccountRequest;
+import vn.abbank.lo.admin.dto.PermissionLogEntry;
+import vn.abbank.lo.admin.model.PermissionChangeLog;
+import vn.abbank.lo.admin.repository.PermissionChangeLogRepository;
 import vn.abbank.lo.common.error.ApiException;
 import vn.abbank.lo.common.error.ErrorEnvelope;
 import vn.abbank.lo.common.keycloak.KeycloakAdminClient;
@@ -36,20 +37,17 @@ public class AccountService {
 
   private final KeycloakAdminClient keycloak;
   private final RealmRoleMappings roleMappings;
-  private final PermissionLogStore permissionLog;
-  private final JdbcClient jdbc;
+  private final PermissionChangeLogRepository permissionLog;
   private final TransactionTemplate tx;
 
   public AccountService(
       KeycloakAdminClient keycloak,
       RealmRoleMappings roleMappings,
-      PermissionLogStore permissionLog,
-      JdbcClient jdbc,
+      PermissionChangeLogRepository permissionLog,
       PlatformTransactionManager txm) {
     this.keycloak = keycloak;
     this.roleMappings = roleMappings;
     this.permissionLog = permissionLog;
-    this.jdbc = jdbc;
     this.tx = new TransactionTemplate(txm);
   }
 
@@ -81,11 +79,11 @@ public class AccountService {
       try {
         roleMappings.grant(subject, req.role());
         keycloak.logout(subject);
-        permissionLog.append(actor, subject, "CREATE", req.role(), "OK", null);
+        appendLog(actor, subject, "CREATE", req.role(), "OK", null);
         return Outcome.ok(view(subject));
       } catch (RestClientException e) {
         log.error("granting {} to the new account {} failed", req.role(), subject, e);
-        permissionLog.append(actor, subject, "CREATE", req.role(), "REJECTED", "Keycloak không cấp được quyền");
+        appendLog(actor, subject, "CREATE", req.role(), "REJECTED", "Keycloak không cấp được quyền");
         return Outcome.failed(unavailable());
       }
     }).orThrow();
@@ -98,13 +96,13 @@ public class AccountService {
         keycloak.getUser(subject);
         keycloak.setEnabled(subject, false);
         keycloak.logout(subject);
-        permissionLog.append(actor, subject, "DISABLE", null, "OK", null);
+        appendLog(actor, subject, "DISABLE", null, "OK", null);
         return Outcome.ok(view(subject));
       } catch (HttpClientErrorException.NotFound e) {
         return Outcome.failed(notFound());
       } catch (RestClientException e) {
         log.error("disabling {} failed", subject, e);
-        permissionLog.append(actor, subject, "DISABLE", null, "REJECTED", "Keycloak không phản hồi");
+        appendLog(actor, subject, "DISABLE", null, "REJECTED", "Keycloak không phản hồi");
         return Outcome.failed(unavailable());
       }
     }).orThrow();
@@ -119,7 +117,7 @@ public class AccountService {
         keycloak.getUser(subject);
         List<String> before = keycloak.effectiveRealmRoles(subject);
         if (before.contains(role)) {
-          permissionLog.append(actor, subject, "GRANT", role, "OK", "đã có quyền này");
+          appendLog(actor, subject, "GRANT", role, "OK", "đã có quyền này");
           return Outcome.ok(view(subject));
         }
         roleMappings.grant(subject, role);
@@ -128,13 +126,13 @@ public class AccountService {
         if (after.contains("OFFICER") && after.contains("ADMIN")) {
           roleMappings.revoke(subject, role);
           keycloak.logout(subject);
-          permissionLog.append(actor, subject, "GRANT", role, "REJECTED",
+          appendLog(actor, subject, "GRANT", role, "REJECTED",
               "OFFICER và ADMIN không được cùng một tài khoản (BR-07)");
           return Outcome.failed(new ApiException(HttpStatus.CONFLICT, "ROLE_CONFLICT",
               "Không thể cấp quyền: một tài khoản không được đồng thời có quyền phê duyệt và quản trị"));
         }
         keycloak.logout(subject);
-        permissionLog.append(actor, subject, "GRANT", role, "OK", null);
+        appendLog(actor, subject, "GRANT", role, "OK", null);
         return Outcome.ok(view(subject));
       } catch (HttpClientErrorException.NotFound e) {
         return Outcome.failed(notFound());
@@ -143,7 +141,7 @@ public class AccountService {
         if (granted) {
           undo(subject, role);
         }
-        permissionLog.append(actor, subject, "GRANT", role, "REJECTED", "Keycloak không phản hồi");
+        appendLog(actor, subject, "GRANT", role, "REJECTED", "Keycloak không phản hồi");
         return Outcome.failed(unavailable());
       }
     }).orThrow();
@@ -157,13 +155,13 @@ public class AccountService {
         keycloak.getUser(subject);
         roleMappings.revoke(subject, role);
         keycloak.logout(subject);
-        permissionLog.append(actor, subject, "REVOKE", role, "OK", null);
+        appendLog(actor, subject, "REVOKE", role, "OK", null);
         return Outcome.ok(view(subject));
       } catch (HttpClientErrorException.NotFound e) {
         return Outcome.failed(notFound());
       } catch (RestClientException e) {
         log.error("revoking {} from {} failed", role, subject, e);
-        permissionLog.append(actor, subject, "REVOKE", role, "REJECTED", "Keycloak không phản hồi");
+        appendLog(actor, subject, "REVOKE", role, "REJECTED", "Keycloak không phản hồi");
         return Outcome.failed(unavailable());
       }
     }).orThrow();
@@ -185,7 +183,11 @@ public class AccountService {
   }
 
   private void lock(String subject) {
-    jdbc.sql("SELECT pg_advisory_xact_lock(hashtext(:s))").param("s", subject).query().listOfRows();
+    permissionLog.lockSubject(subject);
+  }
+
+  private void appendLog(String actor, String target, String action, String role, String result, String reason) {
+    permissionLog.save(new PermissionChangeLog(actor, target, action, role, result, reason));
   }
 
   private <T> T remote(Supplier<T> call) {
@@ -226,7 +228,10 @@ public class AccountService {
     return v == null || v.isNull() ? null : v.asText();
   }
 
-  public java.util.List<vn.abbank.lo.admin.dto.PermissionLogEntry> permissionLog() {
-    return permissionLog.newestFirst(500);
+  public List<PermissionLogEntry> permissionLog() {
+    return permissionLog.findAllByOrderByIdDesc(PageRequest.of(0, 500)).stream()
+        .map(e -> new PermissionLogEntry(e.getId(), e.getActor(), e.getTargetSubject(), e.getAction(), e.getRole(),
+            e.getResult(), e.getReason(), e.getAt()))
+        .toList();
   }
 }

@@ -13,7 +13,7 @@ consumer  ──┘        └──> (outbox) ─> Kafka (qua OutboxRelay của
 | `controller` | Nhận HTTP, kiểm quyền, gọi `service`, trả DTO | Chứa nghiệp vụ, gọi repository trực tiếp |
 | `consumer` | Nhận Kafka qua `EnvelopeProcessor`, gọi `service`; `*DeadLetterHook` ghi nhận DLT | Chứa nghiệp vụ, gọi `KafkaTemplate` |
 | `service` | Toàn bộ nghiệp vụ, mỗi thao tác ghi nằm trong một `@Transactional` | Biết về HTTP hoặc Kafka |
-| `repository` | Truy cập DB (loan: Spring Data JPA; các service còn lại: `JdbcClient`) | Chứa nghiệp vụ |
+| `repository` | Truy cập DB bằng Spring Data JPA (JPQL, derived query; native query chỉ khi JPQL không diễn đạt được) | Chứa nghiệp vụ |
 | `model` | Entity, enum, quy tắc thuần (ví dụ `TransitionRules`, `Band`) | Phụ thuộc Spring web |
 | `dto` | Request/response của API | Lộ entity ra ngoài |
 | `client` | Gọi đồng bộ sang service khác, có Resilience4j (loan, approval) | |
@@ -24,16 +24,12 @@ Ba quy tắc:
 2. Mọi thay đổi trạng thái đi qua `service`, trong một transaction.
 3. Ghi DB và ghi dòng `outbox_event` cùng transaction; không gọi Kafka trực tiếp.
 
-Service nhỏ có thể thiếu package: `customer` không có `consumer`/`model`; `scoring` không có `dto`.
+Service nhỏ có thể thiếu package: `customer` không có `consumer`; `scoring` không có `dto`.
 
 ## Trạng thái
 
-Quy tắc 1 đã áp dụng cho cả 7 service: không controller hay consumer nào còn gọi thẳng `JdbcClient`, `*Store` hay `*Repository`. Ngoại lệ nhỏ: `CustomerController` import kiểu `CustomerRow` của repository để dựng response; nó vẫn chỉ gọi `CustomerService`.
-
-**Chưa tách hết SQL khỏi `service`:** các service giao dịch vẫn dùng `JdbcClient` trực tiếp, vì SQL ở đó gắn chặt với khoá và transaction (`FOR UPDATE`, advisory lock, ghi outbox cùng lúc):
-- loan: `SubmitLoanService`, `CancelLoanService`, `FailLoanService`, `LoanQueryService`, `LoanTransitions`
-- disbursement: `DisbursementService`, `CompensationService`
-- notification: `NotificationService`
-- admin: `AccountService`
-
-Quy ước hiện tại: *SQL đọc đơn giản và ghi bản ghi nằm ở `repository`; SQL cần khoá hoặc gộp nhiều câu lệnh trong một transaction được phép nằm trong `service`.* Việc chuyển nốt phần này sang `repository` chưa làm.
+- Cả 7 service dùng Spring Data JPA; không còn `JdbcClient`/`JdbcTemplate` trong mã nguồn (main và test). Bảng `outbox_event` và `inbox_event` do `common-lib` ánh xạ thành entity (`OutboxEvent`, `InboxEvent`) và đăng ký qua `@AutoConfigurationPackage`, nên service không cần `@EntityScan`.
+- Quy tắc 1 áp dụng cho cả 7 service: không controller hay consumer nào gọi thẳng repository.
+- **Native query** (có `@Modifying`) chỉ dùng cho: `INSERT ... ON CONFLICT DO NOTHING` (idempotency, inbox, read model), `UPDATE ... now()` phía DB, `pg_advisory_xact_lock`, và `FOR UPDATE ... RETURNING` ở `LoanRepository.transition`.
+- Lưu ý: sau một native update, entity đã nạp trong cùng persistence context sẽ cũ. Trong transaction chuyển trạng thái của loan, chỉ đọc trạng thái/`customerId` bằng JPQL scalar, không nạp entity `Loan`.
+- `SchemaBoundaryIT` vẫn dùng `DriverManagerDataSource` chỉ để chạy Liquibase và kiểm tra quyền của role DB; đó là hạ tầng test, không phải truy cập dữ liệu.

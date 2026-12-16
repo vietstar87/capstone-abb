@@ -17,8 +17,7 @@ class RedeliveryIT extends ScoringITBase {
   static final String CONSUMER = "scoring-service";
 
   private long scoringCompleted(UUID loan) {
-    return jdbc.sql("SELECT count(*) FROM outbox_event WHERE message_key = :k AND event_type = 'ScoringCompleted'")
-        .param("k", loan.toString()).query(Long.class).single();
+    return outboxRows(loan, "ScoringCompleted", null);
   }
 
   @Test
@@ -50,8 +49,7 @@ class RedeliveryIT extends ScoringITBase {
     UUID loan = UUID.randomUUID();
     EventEnvelope event = TestEvents.loanSubmitted(loan);
     String json = codec.serialize(event);
-    jdbc.sql("INSERT INTO inbox_event(event_id, consumer, outcome) VALUES (:e, :c, 'DEAD_LETTERED')")
-        .param("e", event.eventId().toString()).param("c", CONSUMER).update();
+    deadLetter(event.eventId().toString(), CONSUMER);
 
     send(loan, json, false); // plain redelivery of a dead-lettered event: no effect
     drain();
@@ -59,9 +57,7 @@ class RedeliveryIT extends ScoringITBase {
 
     send(loan, json, true); // Admin replay: processed once
     await().atMost(Duration.ofSeconds(30)).until(() -> assessments(loan) == 1);
-    assertThat(jdbc.sql("SELECT outcome FROM inbox_event WHERE event_id = :e AND consumer = :c")
-        .param("e", event.eventId().toString()).param("c", CONSUMER).query(String.class).single())
-        .isEqualTo("PROCESSED");
+    assertThat(inboxOutcome(event.eventId().toString(), CONSUMER)).isEqualTo("PROCESSED");
 
     send(loan, json, true); // replayed twice: the row is PROCESSED now, no second effect
     drain();

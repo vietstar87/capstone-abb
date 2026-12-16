@@ -37,8 +37,8 @@ class CancelRaceIT extends LoanITBase {
     assertThat(historyRows(id, "WAITING_APPROVAL")).isZero();
     assertThat(historyRows(id, "APPROVED")).isZero();
     assertThat(rejections(id)).isEqualTo(2);
-    assertThat(jdbc.sql("SELECT reason FROM loan_event_rejection WHERE loan_id = :i AND event_type = 'ScoringCompleted'")
-        .param("i", id).query(String.class).single()).startsWith("LOAN_CANCELLED");
+    assertThat(string("SELECT reason FROM loan_event_rejection WHERE loan_id = ? AND event_type = 'ScoringCompleted'", id))
+        .startsWith("LOAN_CANCELLED");
   }
 
   @Test
@@ -52,9 +52,7 @@ class CancelRaceIT extends LoanITBase {
     assertThat(outboxEvents(id, "LoanCancelled")).isZero();
 
     UUID other = UUID.randomUUID();
-    jdbc.sql("INSERT INTO loan(id, customer_id, amount, term_months, purpose, declared_monthly_income, currency, status) "
-        + "VALUES (:i, :c, 15000000, 12, 'Mua xe may di lam', 20000000, 'VND', 'PENDING')")
-        .param("i", other).param("c", UUID.randomUUID()).update();
+    insertLoan(other, UUID.randomUUID(), "PENDING");
     assertThat(cancel(other).status()).as("someone else's loan looks absent").isEqualTo(404);
     assertThat(status(other)).isEqualTo("PENDING");
     assertThat(cancel(UUID.randomUUID()).status()).isEqualTo(404);

@@ -93,8 +93,8 @@ class DecisionConcurrencyIT extends ApprovalITSupport {
     org.awaitility.Awaitility.await().atMost(java.time.Duration.ofSeconds(30)).until(() -> entryState(loanId) != null);
     LOAN.set(loanId, "WAITING_APPROVAL");
     assertThat(decide(officer1(), loanId, approve()).status()).isEqualTo(200);
-    String payload = jdbc.sql("SELECT payload FROM outbox_event WHERE message_key = :k AND event_type = 'ApprovalApproved'")
-        .param("k", loanId.toString()).query(String.class).single();
+    String payload = text("SELECT payload FROM outbox_event WHERE message_key = ? AND event_type = 'ApprovalApproved'",
+        loanId.toString());
     assertThat(codec.parse(payload).traceId()).isEqualTo(scored.traceId());
   }
 

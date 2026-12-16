@@ -14,7 +14,8 @@ import org.springframework.web.client.RestClientException;
 import vn.abbank.lo.common.error.ApiException;
 import vn.abbank.lo.common.keycloak.KeycloakAdminClient;
 import vn.abbank.lo.common.resilience.ResilienceConfig.ResilientCaller;
-import vn.abbank.lo.customer.repository.CustomerRepository.CustomerRow;
+import vn.abbank.lo.customer.dto.CustomerRow;
+import vn.abbank.lo.customer.model.Customer;
 
 /**
  * Customer identity lives in Keycloak; this service keeps a just-in-time copy (data-model.md customer.id) and
@@ -54,7 +55,8 @@ public class CustomerService {
     }
     JsonNode u = user.get();
     boolean enabled = u.path("enabled").asBoolean(false);
-    return Optional.of(repository.upsert(sub, fullName(u), text(u, "email"), phone(u), enabled));
+    Customer c = repository.upsert(sub, fullName(u), text(u, "email"), phone(u), enabled);
+    return Optional.of(new CustomerRow(c.getId(), c.getFullName(), c.getEmail(), c.getPhone(), c.isActive()));
   }
 
   private Optional<JsonNode> fetch(UUID sub) {

@@ -1,12 +1,10 @@
 package vn.abbank.lo.loan.service;
 
-import vn.abbank.lo.loan.model.Loan;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.util.UUID;
 import org.slf4j.MDC;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +12,7 @@ import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.outbox.OutboxWriter;
 import vn.abbank.lo.loan.model.LoanStatus;
+import vn.abbank.lo.loan.repository.LoanRepository;
 
 /**
  * Loan is the sole authority of {@code FAILED} (D-2, research B3). ScoringFailed, ApprovalEnqueueFailed and an
@@ -29,13 +28,13 @@ public class FailLoanService {
   public static final String LOAN_PROCESSING_FAILED = "LOAN_PROCESSING_FAILED";
 
   private final LoanTransitions transitions;
-  private final JdbcClient jdbc;
+  private final LoanRepository loans;
   private final OutboxWriter outbox;
   private final EnvelopeCodec codec;
 
-  public FailLoanService(LoanTransitions transitions, JdbcClient jdbc, OutboxWriter outbox, EnvelopeCodec codec) {
+  public FailLoanService(LoanTransitions transitions, LoanRepository loans, OutboxWriter outbox, EnvelopeCodec codec) {
     this.transitions = transitions;
-    this.jdbc = jdbc;
+    this.loans = loans;
     this.outbox = outbox;
     this.codec = codec;
   }
@@ -43,8 +42,7 @@ public class FailLoanService {
   /** @return true when this call won and emitted LoanFailed. */
   @Transactional(propagation = Propagation.MANDATORY)
   public boolean fail(UUID loanId, String cause, UUID signalEventId, String signalEventType, String traceId) {
-    UUID customerId = jdbc.sql("SELECT customer_id FROM loan WHERE id = :id").param("id", loanId)
-        .query(UUID.class).optional().orElse(null);
+    UUID customerId = loans.findCustomerIdById(loanId).orElse(null);
     if (customerId == null) {
       transitions.reject(loanId, signalEventId, signalEventType, "LOAN_NOT_FOUND");
       return false;

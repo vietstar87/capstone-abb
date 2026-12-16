@@ -10,7 +10,8 @@ import org.springframework.stereotype.Service;
 import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.outbox.OutboxWriter;
-import vn.abbank.lo.scoring.repository.ScoringRepository;
+import vn.abbank.lo.scoring.repository.CreditAssessmentRepository;
+import vn.abbank.lo.scoring.repository.ScoringFailureRepository;
 
 /**
  * Called by the dead-letter hook inside the atomic recoverer transaction (research B3b): a {@code LoanSubmitted} that exhausted its retries
@@ -25,12 +26,14 @@ public class ScoringFailureService {
 
   private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ScoringFailureService.class);
 
-  private final ScoringRepository repo;
+  private final CreditAssessmentRepository assessments;
+  private final ScoringFailureRepository failures;
   private final OutboxWriter outbox;
   private final EnvelopeCodec codec;
 
-  public ScoringFailureService(ScoringRepository repo, OutboxWriter outbox, EnvelopeCodec codec) {
-    this.repo = repo;
+  public ScoringFailureService(CreditAssessmentRepository assessments, ScoringFailureRepository failures, OutboxWriter outbox, EnvelopeCodec codec) {
+    this.assessments = assessments;
+    this.failures = failures;
     this.outbox = outbox;
     this.codec = codec;
   }
@@ -46,12 +49,12 @@ public class ScoringFailureService {
     if (loanId == null) {
       return;
     }
-    if (repo.hasAssessment(loanId)) {
+    if (assessments.existsByLoanId(loanId)) {
       return;
     }
     String reason = error.getClass().getSimpleName() + ": " + error.getMessage();
     reason = reason.length() > 500 ? reason.substring(0, 500) : reason;
-    if (!repo.insertFailure(loanId, reason)) {
+    if (failures.insertIfAbsent(loanId, reason) != 1) {
       return;
     }
     Instant now = Instant.now();

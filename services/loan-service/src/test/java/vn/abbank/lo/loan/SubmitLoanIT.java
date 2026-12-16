@@ -81,9 +81,7 @@ class SubmitLoanIT extends LoanITBase {
   void someoneElsesLoanIsNotFoundAndRoleIsEnforced() {
     UUID other = UUID.randomUUID();
     UUID foreign = UUID.randomUUID();
-    jdbc.sql("INSERT INTO loan(id, customer_id, amount, term_months, purpose, declared_monthly_income, currency, status) "
-        + "VALUES (:i, :c, 15000000, 12, 'Mua xe may di lam', 20000000, 'VND', 'PENDING')")
-        .param("i", foreign).param("c", other).update();
+    insertLoan(foreign, other, "PENDING");
     Resp r = getLoan(foreign);
     assertThat(r.status()).isEqualTo(404);
     assertThat(r.json().get("code").asText()).isEqualTo("NOT_FOUND");

@@ -8,12 +8,12 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.outbox.OutboxWriter;
+import vn.abbank.lo.disbursement.repository.DisbursementRepository;
 
 /**
  * SIMULATED disbursement: no bank rail is called. Runs inside the consumer transaction together with the inbox row.
@@ -25,15 +25,15 @@ public class DisbursementService {
 
   private static final Logger log = LoggerFactory.getLogger(DisbursementService.class);
 
-  private final JdbcClient jdbc;
+  private final DisbursementRepository disbursements;
   private final OutboxWriter outbox;
   private final EnvelopeCodec codec;
   private final CompensationService compensation;
   private final boolean simulatedFailures;
 
   public DisbursementService(
-      JdbcClient jdbc, OutboxWriter outbox, EnvelopeCodec codec, CompensationService compensation, Environment env) {
-    this.jdbc = jdbc;
+      DisbursementRepository disbursements, OutboxWriter outbox, EnvelopeCodec codec, CompensationService compensation, Environment env) {
+    this.disbursements = disbursements;
     this.outbox = outbox;
     this.codec = codec;
     this.compensation = compensation;
@@ -46,9 +46,7 @@ public class DisbursementService {
     UUID loanId = UUID.fromString(p.get("loanId").asText());
     UUID customerId = UUID.fromString(p.get("customerId").asText());
     long amount = p.get("amount").asLong();
-    int started = jdbc.sql("INSERT INTO disbursement(id, loan_id, customer_id, amount, status) "
-            + "VALUES (:id, :l, :c, :a, 'PROCESSING') ON CONFLICT (loan_id) DO NOTHING")
-        .param("id", UUID.randomUUID()).param("l", loanId).param("c", customerId).param("a", amount).update();
+    int started = disbursements.startIfAbsent(UUID.randomUUID(), loanId, customerId, amount);
     if (started == 0) {
       log.info("loan {} already has a disbursement, ApprovalApproved {} has no effect", loanId, event.eventId());
       return;
@@ -58,8 +56,7 @@ public class DisbursementService {
           "SIMULATED disbursement failure (amount % 1000 == 666)", event.traceId());
       return;
     }
-    jdbc.sql("UPDATE disbursement SET status = 'SUCCEEDED', updated_at = now() WHERE loan_id = :l")
-        .param("l", loanId).update();
+    disbursements.markSucceeded(loanId);
     ObjectNode out = codec.mapper().createObjectNode();
     out.put("loanId", loanId.toString()).put("customerId", customerId.toString()).put("amount", amount)
         .put("disbursedAt", Instant.now().toString()).put("simulated", true);

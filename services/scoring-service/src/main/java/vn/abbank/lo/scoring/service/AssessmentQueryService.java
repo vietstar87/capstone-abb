@@ -5,14 +5,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import vn.abbank.lo.common.error.ApiException;
 import vn.abbank.lo.scoring.model.Assessment;
-import vn.abbank.lo.scoring.repository.ScoringRepository;
+import vn.abbank.lo.scoring.repository.CreditAssessmentRepository;
 
 @Service
 public class AssessmentQueryService {
 
-  private final ScoringRepository repo;
+  private final CreditAssessmentRepository repo;
 
-  public AssessmentQueryService(ScoringRepository repo) {
+  public AssessmentQueryService(CreditAssessmentRepository repo) {
     this.repo = repo;
   }
 

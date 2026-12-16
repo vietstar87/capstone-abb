@@ -3,6 +3,8 @@ package vn.abbank.lo.scoring;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -19,16 +21,20 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.kafka.listener.RetryListener;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import vn.abbank.lo.common.event.EnvelopeCodec;
+import vn.abbank.lo.common.inbox.InboxEvent;
+import vn.abbank.lo.common.inbox.InboxService;
 import vn.abbank.lo.common.test.InfraTestBase;
 import vn.abbank.lo.common.test.TestEvents;
+import vn.abbank.lo.scoring.repository.CreditAssessmentRepository;
+import vn.abbank.lo.scoring.repository.ScoringFailureRepository;
 
 /**
  * The one Spring context shared by every scoring IT (profile {@code sim}, so amount % 1000 == 999 fails). It must be
@@ -78,10 +84,39 @@ abstract class ScoringITBase {
 
   @Autowired KafkaTemplate<String, String> kafka;
   @Autowired EnvelopeCodec codec;
-  @Autowired JdbcClient jdbc;
+  @Autowired CreditAssessmentRepository assessmentRepo;
+  @Autowired ScoringFailureRepository failureRepo;
+  @Autowired InboxService inbox;
+  @Autowired TransactionTemplate tx;
+  @PersistenceContext EntityManager em;
+
+  long failures(UUID loan) {
+    return failureRepo.existsById(loan) ? 1 : 0;
+  }
+
+  long outboxRows(UUID loan, String eventType, String topic) {
+    return em.createQuery("select count(o) from OutboxEvent o where o.messageKey = :k"
+            + " and (:t is null or o.eventType = :t) and (:topic is null or o.topic = :topic)", Long.class)
+        .setParameter("k", loan.toString()).setParameter("t", eventType).setParameter("topic", topic)
+        .getSingleResult();
+  }
+
+  long inboxRows(String outcome, String... eventIds) {
+    return em.createQuery("select count(i) from InboxEvent i where i.eventId in :ids"
+            + " and (:o is null or i.outcome = :o)", Long.class)
+        .setParameter("ids", List.of(eventIds)).setParameter("o", outcome).getSingleResult();
+  }
+
+  String inboxOutcome(String eventId, String consumer) {
+    return em.find(InboxEvent.class, new InboxEvent.Key(eventId, consumer)).getOutcome();
+  }
+
+  void deadLetter(String eventId, String consumer) {
+    tx.executeWithoutResult(s -> inbox.markDeadLettered(eventId, consumer));
+  }
 
   long assessments(UUID loan) {
-    return jdbc.sql("SELECT count(*) FROM credit_assessment WHERE loan_id = :l").param("l", loan).query(Long.class).single();
+    return assessmentRepo.countByLoanId(loan);
   }
 
   void send(UUID loan, String json, boolean replay) throws Exception {

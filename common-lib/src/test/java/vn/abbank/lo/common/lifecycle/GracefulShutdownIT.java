@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
 import vn.abbank.lo.common.CommonTestApplication;
 import vn.abbank.lo.common.event.EnvelopeCodec;
@@ -80,8 +79,11 @@ class GracefulShutdownIT {
       assertThat(OutboxTestListener.HANDLED_BY_KEY.get(group + "|" + loan).get()).as("in-flight handler ran once").isEqualTo(1);
       assertThat(OutboxTestListener.EFFECTS.get()).as("in-flight handler completed").isGreaterThanOrEqualTo(1);
       await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(committedOffsetSum(group)).as("its offset is committed").isGreaterThanOrEqualTo(1));
-      Long rows = jdbc().sql("SELECT count(*) FROM inbox_event WHERE event_id = :e AND consumer = :g")
-          .param("e", e.eventId().toString()).param("g", group).query(Long.class).single();
+      // the context (and its connections) is closed: ask the database container directly
+      var out = InfraTestBase.postgres().execInContainer("psql", "-U", InfraTestBase.postgres().getUsername(),
+          "-d", InfraTestBase.postgres().getDatabaseName(), "-Atc",
+          "SELECT count(*) FROM inbox_event WHERE event_id = '" + e.eventId() + "' AND consumer = '" + group + "'");
+      long rows = Long.parseLong(out.getStdout().trim());
       assertThat(rows).isEqualTo(1);
     } finally {
       OutboxTestListener.reset();
@@ -113,11 +115,5 @@ class GracefulShutdownIT {
     Properties p = new Properties();
     p.put("bootstrap.servers", InfraTestBase.kafka().getBootstrapServers());
     return AdminClient.create(p);
-  }
-
-  private static JdbcClient jdbc() {
-    org.springframework.jdbc.datasource.DriverManagerDataSource ds = new org.springframework.jdbc.datasource.DriverManagerDataSource(
-        InfraTestBase.postgres().getJdbcUrl(), InfraTestBase.postgres().getUsername(), InfraTestBase.postgres().getPassword());
-    return JdbcClient.create(ds);
   }
 }

@@ -52,16 +52,16 @@ class RedeliveryIT extends ApprovalITSupport {
   }
 
   private String inboxOutcome(EventEnvelope e) {
-    return jdbc.sql("SELECT outcome FROM inbox_event WHERE event_id = :e AND consumer = 'approval-service'")
-        .param("e", e.eventId().toString()).query(String.class).single();
+    return text("SELECT outcome FROM inbox_event WHERE event_id = ? AND consumer = 'approval-service'",
+        e.eventId().toString());
   }
 
   @Test
   void deadLetteredInboxRowIsSkippedUnlessReplayedAndThenProcessedOnce() {
     UUID loanId = UUID.randomUUID();
     EventEnvelope e = scoringCompleted(loanId, UUID.randomUUID(), 650, "MANUAL_REVIEW");
-    jdbc.sql("INSERT INTO inbox_event(event_id, consumer, outcome) VALUES (:e, 'approval-service', 'DEAD_LETTERED')")
-        .param("e", e.eventId().toString()).update();
+    execute("INSERT INTO inbox_event(event_id, consumer, outcome) VALUES (?, 'approval-service', 'DEAD_LETTERED')",
+        e.eventId().toString());
 
     send(e); // plain redelivery: the dead-lettered row blocks it
     barrier();

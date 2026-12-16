@@ -6,6 +6,7 @@ import static org.awaitility.Awaitility.await;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.EntityManager;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -26,7 +27,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -36,6 +36,9 @@ import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.kafka.AtomicDeadLetterRecoverer;
 import vn.abbank.lo.common.test.InfraTestBase;
 import vn.abbank.lo.common.test.TokenFactory;
+import vn.abbank.lo.disbursement.model.Disbursement;
+import vn.abbank.lo.disbursement.repository.DisbursementCompensationRepository;
+import vn.abbank.lo.disbursement.repository.DisbursementRepository;
 import vn.abbank.lo.disbursement.service.CompensationService;
 
 /**
@@ -70,7 +73,9 @@ class DisbursementSagaIT {
   }
 
   @Value("${local.server.port}") int port;
-  @Autowired JdbcClient jdbc;
+  @Autowired EntityManager em;
+  @Autowired DisbursementRepository disbursementRepo;
+  @Autowired DisbursementCompensationRepository compensationRepo;
   @Autowired EnvelopeCodec codec;
   @Autowired KafkaTemplate<String, String> kafka;
   @Autowired CompensationService compensation;
@@ -98,7 +103,7 @@ class DisbursementSagaIT {
   }
 
   private boolean inboxHas(EventEnvelope e) {
-    return count("SELECT count(*) FROM inbox_event WHERE event_id = ?", e.eventId().toString()) == 1;
+    return count("SELECT count(i) FROM InboxEvent i WHERE i.eventId = ?1", e.eventId().toString()) == 1;
   }
 
   /** One partition: once the marker's inbox row exists, every earlier record was consumed. */
@@ -108,34 +113,35 @@ class DisbursementSagaIT {
     await().atMost(Duration.ofSeconds(30)).until(() -> inboxHas(marker));
   }
 
-  private long count(String sql, Object... params) {
-    JdbcClient.StatementSpec s = jdbc.sql(sql);
-    for (Object p : params) {
-      s = s.param(p);
+  /** JPQL count with positional parameters. */
+  private long count(String jpql, Object... params) {
+    var q = em.createQuery(jpql, Long.class);
+    for (int i = 0; i < params.length; i++) {
+      q.setParameter(i + 1, params[i]);
     }
-    return s.query(Long.class).single();
+    return q.getSingleResult();
   }
 
   private String status(UUID loanId) {
-    return jdbc.sql("SELECT status FROM disbursement WHERE loan_id = :l").param("l", loanId)
-        .query(String.class).optional().orElse(null);
+    return disbursementRepo.findByLoanId(loanId).map(Disbursement::getStatus).orElse(null);
   }
 
   private long events(UUID loanId, String type) {
-    return count("SELECT count(*) FROM outbox_event WHERE message_key = ? AND event_type = ?", loanId.toString(), type);
+    return count("SELECT count(o) FROM OutboxEvent o WHERE o.messageKey = ?1 AND o.eventType = ?2", loanId.toString(), type);
   }
 
   private long disbursements(UUID loanId) {
-    return count("SELECT count(*) FROM disbursement WHERE loan_id = ?", loanId);
+    return disbursementRepo.findByLoanId(loanId).isPresent() ? 1 : 0;
   }
 
   private long compensations(UUID loanId) {
-    return count("SELECT count(*) FROM disbursement_compensation WHERE loan_id = ?", loanId);
+    return compensationRepo.existsById(loanId) ? 1 : 0;
   }
 
   private void assertSchemaValid(UUID loanId) {
-    List<String> payloads = jdbc.sql("SELECT payload FROM outbox_event WHERE message_key = :k AND topic = 'disbursements'")
-        .param("k", loanId.toString()).query(String.class).list();
+    List<String> payloads = em.createQuery(
+        "SELECT o.payload FROM OutboxEvent o WHERE o.messageKey = ?1 AND o.topic = 'disbursements'", String.class)
+        .setParameter(1, loanId.toString()).getResultList();
     assertThat(payloads).isNotEmpty();
     payloads.forEach(codec::parse); // throws on any schema violation
   }
@@ -211,10 +217,9 @@ class DisbursementSagaIT {
     assertThat(events(loanId, "DisbursementCompensated")).isEqualTo(1);
     assertThat(events(loanId, "DisbursementSucceeded")).isZero();
     // The disbursement service has no way to touch the loan: its only output is on the disbursements topic.
-    assertThat(count("SELECT count(*) FROM outbox_event WHERE message_key = ? AND topic <> 'disbursements'",
+    assertThat(count("SELECT count(o) FROM OutboxEvent o WHERE o.messageKey = ?1 AND o.topic <> 'disbursements'",
         loanId.toString())).isZero();
-    assertThat(jdbc.sql("SELECT failure_reason FROM disbursement WHERE loan_id = :l").param("l", loanId)
-        .query(String.class).single()).contains("SIMULATED");
+    assertThat(disbursementRepo.findByLoanId(loanId).orElseThrow().getFailureReason()).contains("SIMULATED");
     assertSchemaValid(loanId);
   }
 
@@ -254,7 +259,7 @@ class DisbursementSagaIT {
     barrier();
     assertThat(disbursements(loanId)).isEqualTo(1);
     assertThat(events(loanId, "DisbursementSucceeded")).isEqualTo(1);
-    assertThat(count("SELECT count(*) FROM inbox_event WHERE event_id = ?", original.eventId().toString())).isEqualTo(1);
+    assertThat(count("SELECT count(i) FROM InboxEvent i WHERE i.eventId = ?1", original.eventId().toString())).isEqualTo(1);
   }
 
   @Test
@@ -297,10 +302,10 @@ class DisbursementSagaIT {
     assertThat(compensations(loanId)).isEqualTo(1);
     assertThat(events(loanId, "DisbursementFailed")).isEqualTo(1);
     assertThat(events(loanId, "DisbursementCompensated")).isEqualTo(1);
-    assertThat(count("SELECT count(*) FROM outbox_event WHERE topic = 'approval-decisions.DLT' AND message_key = ?",
+    assertThat(count("SELECT count(o) FROM OutboxEvent o WHERE o.topic = 'approval-decisions.DLT' AND o.messageKey = ?1",
         loanId.toString())).isEqualTo(1);
-    assertThat(jdbc.sql("SELECT outcome FROM inbox_event WHERE event_id = :e AND consumer = 'disbursement-service'")
-        .param("e", e.eventId().toString()).query(String.class).single()).isEqualTo("DEAD_LETTERED");
+    assertThat(em.createQuery("SELECT i.outcome FROM InboxEvent i WHERE i.eventId = ?1 AND i.consumer = 'disbursement-service'",
+        String.class).setParameter(1, e.eventId().toString()).getSingleResult()).isEqualTo("DEAD_LETTERED");
     assertSchemaValid(loanId);
 
     recoverer.accept(record, new IllegalStateException("boom")); // second recovery: nothing more

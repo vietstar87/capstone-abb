@@ -42,8 +42,7 @@ class LoanSagaScoringIT extends LoanITBase {
 
       String band = LoanTestConfig.FakeScoring.PRODUCED.get(id);
       assertThat(band).isEqualTo(amount == 20_000_000L ? "NOT_ELIGIBLE" : amount == 60_000_000L ? "MANUAL_REVIEW" : "ELIGIBLE");
-      List<String> path = jdbc.sql("SELECT to_status FROM loan_status_history WHERE loan_id = :i ORDER BY id")
-          .param("i", id).query(String.class).list();
+      List<String> path = strings("SELECT to_status FROM loan_status_history WHERE loan_id = ? ORDER BY id", id);
       assertThat(path).containsExactly("PENDING", "SCORING", "WAITING_APPROVAL");
       assertThat(count("SELECT count(*) FROM outbox_event WHERE message_key = ? AND sent_at IS NOT NULL",
           id.toString())).isEqualTo(1);
@@ -56,13 +55,10 @@ class LoanSagaScoringIT extends LoanITBase {
   @Test
   void scoringResultBeatingTheRelayAppliesBothTransitionsInOneStep() {
     UUID id = UUID.randomUUID();
-    jdbc.sql("INSERT INTO loan(id, customer_id, amount, term_months, purpose, declared_monthly_income, currency, status) "
-        + "VALUES (:i, :c, 15000000, 12, 'Mua xe may di lam', 20000000, 'VND', 'PENDING')")
-        .param("i", id).param("c", UUID.randomUUID()).update();
+    insertLoan(id, UUID.randomUUID(), "PENDING");
     publish("scoring-results", scoringCompleted(id, "ELIGIBLE"));
     awaitStatus(id, "WAITING_APPROVAL");
-    List<String> path = jdbc.sql("SELECT to_status FROM loan_status_history WHERE loan_id = :i ORDER BY id")
-        .param("i", id).query(String.class).list();
+    List<String> path = strings("SELECT to_status FROM loan_status_history WHERE loan_id = ? ORDER BY id", id);
     assertThat(path).containsExactly("SCORING", "WAITING_APPROVAL");
     assertThat(rejections(id)).isZero();
   }
@@ -70,13 +66,10 @@ class LoanSagaScoringIT extends LoanITBase {
   @Test
   void scoringResultForAFinishedLoanIsRecordedAsRejectedNotSwallowed() {
     UUID id = UUID.randomUUID();
-    jdbc.sql("INSERT INTO loan(id, customer_id, amount, term_months, purpose, declared_monthly_income, currency, status) "
-        + "VALUES (:i, :c, 15000000, 12, 'Mua xe may di lam', 20000000, 'VND', 'CANCELLED')")
-        .param("i", id).param("c", UUID.randomUUID()).update();
+    insertLoan(id, UUID.randomUUID(), "CANCELLED");
     publish("scoring-results", scoringCompleted(id, "ELIGIBLE"));
     await().atMost(Duration.ofSeconds(20)).until(() -> rejections(id) == 1);
     assertThat(status(id)).isEqualTo("CANCELLED");
-    assertThat(jdbc.sql("SELECT reason FROM loan_event_rejection WHERE loan_id = :i").param("i", id)
-        .query(String.class).single()).contains("CANCELLED");
+    assertThat(string("SELECT reason FROM loan_event_rejection WHERE loan_id = ?", id)).contains("CANCELLED");
   }
 }

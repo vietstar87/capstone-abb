@@ -2,7 +2,7 @@ package vn.abbank.lo.common.outbox;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -12,7 +12,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -33,7 +32,7 @@ public class OutboxRelay {
   private static final Logger log = LoggerFactory.getLogger(OutboxRelay.class);
   private static final int BATCH = 100;
 
-  private final JdbcClient jdbc;
+  private final OutboxEventRepository repository;
   private final TransactionTemplate tx;
   private final KafkaTemplate<String, String> kafka;
   private final EnvelopeTraceContext trace;
@@ -42,14 +41,14 @@ public class OutboxRelay {
   private final String lockName;
 
   public OutboxRelay(
-      JdbcClient jdbc,
+      OutboxEventRepository repository,
       PlatformTransactionManager txm,
       KafkaTemplate<String, String> kafka,
       EnvelopeTraceContext trace,
       EnvelopeCodec codec,
       ObjectProvider<OutboxPublishListener> listeners,
       @Value("${spring.application.name}") String lockName) {
-    this.jdbc = jdbc;
+    this.repository = repository;
     this.tx = new TransactionTemplate(txm);
     this.kafka = kafka;
     this.trace = trace;
@@ -68,52 +67,40 @@ public class OutboxRelay {
   }
 
   void relayBatch() {
-    Boolean leader = jdbc.sql("SELECT pg_try_advisory_xact_lock(hashtext(:n))").param("n", lockName)
-        .query(Boolean.class).single();
-    if (!Boolean.TRUE.equals(leader)) {
+    if (!repository.tryAdvisoryXactLock(lockName)) {
       return;
     }
-    List<OutboxPublishListener.OutboxRecord> rows = jdbc.sql(
-            "SELECT seq, event_id::text AS event_id, message_key, topic, event_type, payload, headers, trace_id "
-                + "FROM outbox_event WHERE sent_at IS NULL ORDER BY seq LIMIT " + BATCH)
-        .query((rs, i) -> new Row(rs.getLong("seq"), rs.getString("event_id"), rs.getString("message_key"),
-            rs.getString("topic"), rs.getString("event_type"), rs.getString("payload"), rs.getString("headers"),
-            rs.getString("trace_id")))
-        .list().stream().map(r -> {
-          send(r);
-          return r.toRecord();
-        }).toList();
-    for (OutboxPublishListener.OutboxRecord r : rows) {
-      jdbc.sql("UPDATE outbox_event SET sent_at = now() WHERE seq = :s AND sent_at IS NULL").param("s", r.seq()).update();
+    List<OutboxEvent> rows = repository.findTop100BySentAtIsNullOrderBySeqAsc();
+    for (OutboxEvent e : rows) {
+      send(e);
+    }
+    Instant now = Instant.now();
+    for (OutboxEvent e : rows) {
+      e.markSent(now);
+      OutboxPublishListener.OutboxRecord r = new OutboxPublishListener.OutboxRecord(e.getSeq(),
+          e.getEventId().toString(), e.getMessageKey(), e.getTopic(), e.getEventType(), e.getPayload());
       for (OutboxPublishListener l : listeners) {
         l.afterPublished(r);
       }
     }
   }
 
-  private void send(Row r) {
-    ProducerRecord<String, String> record = new ProducerRecord<>(r.topic(), r.key(), r.payload());
-    if (r.headers() != null) {
+  private void send(OutboxEvent r) {
+    ProducerRecord<String, String> record = new ProducerRecord<>(r.getTopic(), r.getMessageKey(), r.getPayload());
+    if (r.getHeaders() != null) {
       try {
-        Map<String, String> h = codec.mapper().readValue(r.headers(), new TypeReference<>() {});
+        Map<String, String> h = codec.mapper().readValue(r.getHeaders(), new TypeReference<>() {});
         h.forEach((k, v) -> record.headers().add(k, v.getBytes(StandardCharsets.UTF_8)));
       } catch (Exception e) {
-        throw new IllegalStateException("bad outbox headers for seq " + r.seq(), e);
+        throw new IllegalStateException("bad outbox headers for seq " + r.getSeq(), e);
       }
     }
-    trace.callWithTrace(r.traceId(), () -> {
+    trace.callWithTrace(r.getTraceId(), () -> {
       try {
         return kafka.send(record).get(10, TimeUnit.SECONDS);
       } catch (Exception e) {
-        throw new IllegalStateException("kafka send failed for seq " + r.seq(), e);
+        throw new IllegalStateException("kafka send failed for seq " + r.getSeq(), e);
       }
     });
-  }
-
-  private record Row(long seq, String eventId, String key, String topic, String eventType, String payload,
-                     String headers, String traceId) {
-    OutboxPublishListener.OutboxRecord toRecord() {
-      return new OutboxPublishListener.OutboxRecord(seq, eventId, key, topic, eventType, payload);
-    }
   }
 }

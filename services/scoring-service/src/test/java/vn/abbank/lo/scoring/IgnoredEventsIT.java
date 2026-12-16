@@ -35,13 +35,9 @@ class IgnoredEventsIT extends ScoringITBase {
     drain(); // everything sent before the sentinel was consumed, i.e. acknowledged
 
     assertThat(assessments(loan)).isZero();
-    assertThat(jdbc.sql("SELECT count(*) FROM scoring_failure WHERE loan_id = :l").param("l", loan)
-        .query(Long.class).single()).isZero();
-    assertThat(jdbc.sql("SELECT count(*) FROM inbox_event WHERE event_id IN (:a, :b)")
-        .param("a", cancelled.eventId().toString()).param("b", failed.eventId().toString())
-        .query(Long.class).single()).isZero();
-    assertThat(jdbc.sql("SELECT count(*) FROM outbox_event WHERE message_key = :k").param("k", loan.toString())
-        .query(Long.class).single()).isZero();
+    assertThat(failures(loan)).isZero();
+    assertThat(inboxRows(null, cancelled.eventId().toString(), failed.eventId().toString())).isZero();
+    assertThat(outboxRows(loan, null, null)).isZero();
     assertThat(FAILED_ATTEMPTS).doesNotContainKey(loan.toString());
   }
 }

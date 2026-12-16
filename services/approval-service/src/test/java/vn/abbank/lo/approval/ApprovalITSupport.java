@@ -22,8 +22,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import vn.abbank.lo.common.event.EnvelopeCodec;
@@ -68,7 +70,8 @@ abstract class ApprovalITSupport {
   }
 
   @Value("${local.server.port}") int port;
-  @Autowired JdbcClient jdbc;
+  @Autowired EntityManager em;
+  @Autowired TransactionTemplate tx;
   @Autowired EnvelopeCodec codec;
   @Autowired KafkaTemplate<String, String> kafka;
   @Autowired CircuitBreakerRegistry breakers;
@@ -165,15 +168,28 @@ abstract class ApprovalITSupport {
   }
 
   String entryState(UUID loanId) {
-    return jdbc.sql("SELECT state FROM approval_queue_entry WHERE loan_id = :id").param("id", loanId)
-        .query(String.class).optional().orElse(null);
+    return text("SELECT state FROM approval_queue_entry WHERE loan_id = ?", loanId);
+  }
+
+  private Query nativeQuery(String sql, Object... params) {
+    Query q = em.createNativeQuery(sql);
+    for (int i = 0; i < params.length; i++) {
+      q.setParameter(i + 1, params[i]);
+    }
+    return q;
+  }
+
+  /** First column of the single row, or null when there is none; positional `?` parameters. */
+  String text(String sql, Object... params) {
+    var rows = nativeQuery(sql, params).getResultList();
+    return rows.isEmpty() ? null : (String) rows.get(0);
   }
 
   long count(String sql, Object... params) {
-    JdbcClient.StatementSpec s = jdbc.sql(sql);
-    for (int i = 0; i < params.length; i++) {
-      s = s.param(params[i]);
-    }
-    return s.query(Long.class).single();
+    return ((Number) nativeQuery(sql, params).getSingleResult()).longValue();
+  }
+
+  void execute(String sql, Object... params) {
+    tx.executeWithoutResult(s -> nativeQuery(sql, params).executeUpdate());
   }
 }

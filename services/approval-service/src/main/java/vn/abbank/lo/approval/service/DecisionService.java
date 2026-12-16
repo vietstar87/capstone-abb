@@ -1,7 +1,9 @@
 package vn.abbank.lo.approval.service;
 
 import vn.abbank.lo.approval.dto.DecisionRequest;
-import vn.abbank.lo.approval.repository.ApprovalStore;
+import vn.abbank.lo.approval.model.ApprovalDecision;
+import vn.abbank.lo.approval.repository.ApprovalDecisionRepository;
+import vn.abbank.lo.approval.repository.ApprovalQueueRepository;
 import vn.abbank.lo.approval.model.Decision;
 import vn.abbank.lo.approval.model.QueueEntry;
 
@@ -46,7 +48,8 @@ public class DecisionService {
 
   private final KeycloakAdminClient keycloak;
   private final LoanStatusClient loans;
-  private final ApprovalStore store;
+  private final ApprovalQueueRepository store;
+  private final ApprovalDecisionRepository decisions;
   private final OutboxWriter outbox;
   private final TransactionTemplate tx;
   private final ObjectMapper mapper = new ObjectMapper();
@@ -54,12 +57,14 @@ public class DecisionService {
   public DecisionService(
       KeycloakAdminClient keycloak,
       LoanStatusClient loans,
-      ApprovalStore store,
+      ApprovalQueueRepository store,
+      ApprovalDecisionRepository decisions,
       OutboxWriter outbox,
       PlatformTransactionManager txm) {
     this.keycloak = keycloak;
     this.loans = loans;
     this.store = store;
+    this.decisions = decisions;
     this.outbox = outbox;
     this.tx = new TransactionTemplate(txm);
   }
@@ -72,7 +77,7 @@ public class DecisionService {
     requireOfficerOnly(effectiveRoles(jwt.getSubject()));
     validate(request);
 
-    QueueEntry entry = store.find(loanId).orElseThrow(
+    QueueEntry entry = store.findEntry(loanId).orElseThrow(
         () -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy hồ sơ trong hàng chờ"));
     // 3. separation of duties
     if (entry.customerId().equals(officer)) {
@@ -89,7 +94,7 @@ public class DecisionService {
     String status = loans.statuses(List.of(loanId)).get(loanId);
     if (!"WAITING_APPROVAL".equals(status)) {
       if ("CANCELLED".equals(status) || "FAILED".equals(status)) {
-        store.voidEntries(List.of(loanId));
+        store.transition(loanId, "QUEUED", "VOID");
       }
       throw notDecidable();
     }
@@ -102,11 +107,11 @@ public class DecisionService {
     String reason = request.outcome() == Outcome.REJECTED ? request.reasonCode().name() : null;
     Instant decidedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
     tx.executeWithoutResult(status -> {
-      if (!store.transition(loanId, "QUEUED", "DECIDED")) {
+      if (store.transition(loanId, "QUEUED", "DECIDED") != 1) {
         String now = store.state(loanId).orElse("VOID");
         throw "DECIDED".equals(now) ? alreadyDecided() : notDecidable();
       }
-      store.insertDecision(loanId, outcome, officer, decidedAt, reason, request.note());
+      decisions.saveAndFlush(new ApprovalDecision(loanId, outcome, officer, decidedAt, reason, request.note()));
       outbox.write(QueueIntakeService.DECISIONS_TOPIC, event(entry, officer, request, decidedAt));
     });
     log.info("decision recorded loanId={} outcome={} loanTraceId={}", loanId, outcome,
@@ -196,7 +201,7 @@ public class DecisionService {
 
   /** Verification read for GET /internal/decisions/{loanId}. */
   public Decision decisionOf(java.util.UUID loanId) {
-    return store.decision(loanId).orElseThrow(
+    return decisions.findDecision(loanId).orElseThrow(
         () -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Chưa có quyết định cho hồ sơ này"));
   }
 }

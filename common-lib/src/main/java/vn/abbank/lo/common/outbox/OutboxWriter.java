@@ -3,7 +3,6 @@ package vn.abbank.lo.common.outbox;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import java.util.Map;
 import java.util.UUID;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
@@ -12,11 +11,11 @@ import vn.abbank.lo.common.event.EventEnvelope;
 @Component
 public class OutboxWriter {
 
-  private final JdbcClient jdbc;
+  private final OutboxEventRepository repository;
   private final EnvelopeCodec codec;
 
-  public OutboxWriter(JdbcClient jdbc, EnvelopeCodec codec) {
-    this.jdbc = jdbc;
+  public OutboxWriter(OutboxEventRepository repository, EnvelopeCodec codec) {
+    this.repository = repository;
     this.codec = codec;
   }
 
@@ -38,9 +37,6 @@ public class OutboxWriter {
   }
 
   private void insert(UUID eventId, String key, String topic, String eventType, String payload, String headers, String traceId) {
-    jdbc.sql("INSERT INTO outbox_event(event_id, message_key, topic, event_type, payload, headers, trace_id) "
-            + "VALUES (:id, :key, :topic, :type, :payload, :headers, :trace)")
-        .param("id", eventId).param("key", key).param("topic", topic).param("type", eventType)
-        .param("payload", payload).param("headers", headers).param("trace", traceId).update();
+    repository.save(new OutboxEvent(eventId, key, topic, eventType, payload, headers, traceId));
   }
 }

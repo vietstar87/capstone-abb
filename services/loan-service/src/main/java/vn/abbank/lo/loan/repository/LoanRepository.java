@@ -4,6 +4,7 @@ import vn.abbank.lo.loan.model.Loan;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -12,6 +13,16 @@ import org.springframework.data.repository.query.Param;
 public interface LoanRepository extends JpaRepository<Loan, UUID> {
 
   List<Loan> findByCustomerIdOrderByIdDesc(UUID customerId);
+
+  /**
+   * Scalar reads (never entities): inside a transaction the native {@link #transition} bypasses the persistence
+   * context, so a managed Loan would show a stale status.
+   */
+  @Query("select l.customerId from Loan l where l.id = :id")
+  Optional<UUID> findCustomerIdById(@Param("id") UUID id);
+
+  @Query("select l.status from Loan l where l.id = :id")
+  Optional<String> findStatusById(@Param("id") UUID id);
 
   /**
    * Conditional status update: only rows whose current status is in {@code from} move. The row is locked first,

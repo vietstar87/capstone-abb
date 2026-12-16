@@ -3,6 +3,8 @@ package vn.abbank.lo.admin;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -17,10 +19,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import vn.abbank.lo.admin.repository.LoanOverviewRepository;
 import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.test.InfraTestBase;
@@ -60,7 +62,8 @@ abstract class AdminITSupport {
   }
 
   @Value("${local.server.port}") int port;
-  @Autowired JdbcClient jdbc;
+  @Autowired LoanOverviewRepository loanOverviews;
+  @PersistenceContext EntityManager em;
   @Autowired EnvelopeCodec codec;
   @Autowired KafkaTemplate<String, String> kafka;
 
@@ -165,7 +168,15 @@ abstract class AdminITSupport {
   }
 
   String statusOf(UUID loan) {
-    return jdbc.sql("SELECT status FROM loan_overview WHERE loan_id = :l").param("l", loan)
-        .query(String.class).optional().orElse(null);
+    return loanOverviews.findStatus(loan).orElse(null);
+  }
+
+  /** Single JPQL value (aggregate or id) read outside any test transaction; {@code params} are name/value pairs. */
+  <T> T scalar(Class<T> type, String jpql, Object... params) {
+    var q = em.createQuery(jpql, type);
+    for (int i = 0; i < params.length; i += 2) {
+      q.setParameter((String) params[i], params[i + 1]);
+    }
+    return q.getSingleResult();
   }
 }

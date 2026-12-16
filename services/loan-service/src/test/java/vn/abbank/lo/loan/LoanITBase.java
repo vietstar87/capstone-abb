@@ -14,6 +14,9 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.persistence.Query;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +24,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -63,7 +67,8 @@ public abstract class LoanITBase {
   }
 
   @Value("${local.server.port}") protected int port;
-  @Autowired protected JdbcClient jdbc;
+  @PersistenceContext protected EntityManager em;
+  @Autowired protected PlatformTransactionManager txm;
   @Autowired protected KafkaTemplate<String, String> kafka;
   @Autowired protected EnvelopeCodec codec;
   @Autowired protected StringRedisTemplate redisTemplate;
@@ -92,10 +97,10 @@ public abstract class LoanITBase {
   private void truncateAll() {
     for (int attempt = 1; ; attempt++) {
       try {
-        jdbc.sql("TRUNCATE loan_status_history, idempotency_key, loan_event_rejection, loan_timeline_note, loan, "
-            + "outbox_event, inbox_event").update();
+        exec("TRUNCATE loan_status_history, idempotency_key, loan_event_rejection, loan_timeline_note, loan, "
+            + "outbox_event, inbox_event");
         return;
-      } catch (org.springframework.dao.PessimisticLockingFailureException e) {
+      } catch (RuntimeException e) {
         if (attempt >= 5) {
           throw e;
         }
@@ -183,8 +188,7 @@ public abstract class LoanITBase {
   // ---- DB / events --------------------------------------------------------------------------------------------
 
   protected String status(UUID loanId) {
-    return jdbc.sql("SELECT status FROM loan WHERE id = :i").param("i", loanId).query(String.class).optional()
-        .orElse(null);
+    return strings("SELECT status FROM loan WHERE id = ?", loanId).stream().findFirst().orElse(null);
   }
 
   protected void awaitStatus(UUID loanId, String expected) {
@@ -202,21 +206,53 @@ public abstract class LoanITBase {
         + "/" + count("SELECT count(*) FROM outbox_event WHERE message_key = ?", loanId.toString())
         + " fakeScoringProduced=" + LoanTestConfig.FakeScoring.PRODUCED.containsKey(loanId)
         + " rejections=" + rejections(loanId)
-        + " history=" + jdbc.sql("SELECT to_status FROM loan_status_history WHERE loan_id = :i ORDER BY id")
-            .param("i", loanId).query(String.class).list();
+        + " history=" + strings("SELECT to_status FROM loan_status_history WHERE loan_id = ? ORDER BY id", loanId);
   }
 
   /** Terminates the active loan so the same customer can submit again (legal PENDING/SCORING/... transitions). */
   protected void closeLoan(UUID loanId, String to) {
-    jdbc.sql("UPDATE loan SET status = :s WHERE id = :i").param("s", to).param("i", loanId).update();
+    exec("UPDATE loan SET status = ? WHERE id = ?", to, loanId);
   }
 
   protected long count(String sql, Object... params) {
-    JdbcClient.StatementSpec s = jdbc.sql(sql);
-    for (Object p : params) {
-      s = s.param(p);
+    return ((Number) query(sql, params).getSingleResult()).longValue();
+  }
+
+  /** Native query with JDBC-style {@code ?} placeholders (bound as JPA positional parameters). */
+  private Query query(String sql, Object... params) {
+    StringBuilder numbered = new StringBuilder();
+    int n = 0;
+    for (char c : sql.toCharArray()) {
+      numbered.append(c);
+      if (c == '?') {
+        numbered.append(++n);
+      }
     }
-    return s.query(Long.class).single();
+    Query q = em.createNativeQuery(numbered.toString());
+    for (int i = 0; i < params.length; i++) {
+      q.setParameter(i + 1, params[i]);
+    }
+    return q;
+  }
+
+  @SuppressWarnings("unchecked")
+  protected List<String> strings(String sql, Object... params) {
+    return ((List<Object>) query(sql, params).getResultList()).stream().map(Object::toString).toList();
+  }
+
+  protected String string(String sql, Object... params) {
+    return query(sql, params).getSingleResult().toString();
+  }
+
+  /** Runs a native DML/DDL statement in its own transaction. */
+  protected int exec(String sql, Object... params) {
+    return new TransactionTemplate(txm).execute(s -> query(sql, params).executeUpdate());
+  }
+
+  /** Inserts a loan row directly (any status), bypassing the service. */
+  protected void insertLoan(UUID id, UUID customerId, String status) {
+    exec("INSERT INTO loan(id, customer_id, amount, term_months, purpose, declared_monthly_income, currency, status) "
+        + "VALUES (?, ?, 15000000, 12, 'Mua xe may di lam', 20000000, 'VND', ?)", id, customerId, status);
   }
 
   protected long historyRows(UUID loanId, String toStatus) {
@@ -293,8 +329,7 @@ public abstract class LoanITBase {
 
   /** Frees the customer's active-loan slot after a test loan so the same customer can submit again. */
   protected void detachFromCustomer(UUID loanId) {
-    jdbc.sql("UPDATE loan SET customer_id = :c WHERE id = :i").param("c", UUID.randomUUID()).param("i", loanId)
-        .update();
+    exec("UPDATE loan SET customer_id = ? WHERE id = ?", UUID.randomUUID(), loanId);
   }
 
   protected void publish(String topic, EventEnvelope e, String... headers) {
