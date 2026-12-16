@@ -96,4 +96,21 @@ public class ApprovalStore {
         rs.getLong("declared_monthly_income"), rs.getInt("score"), rs.getString("band"),
         rs.getObject("queued_at", OffsetDateTime.class).toInstant());
   }
+
+  /** @return true when this call created the ENQUEUE_FAILED row. */
+  public boolean insertEnqueueFailed(UUID loanId, UUID customerId, long amount, int termMonths, String purpose,
+                                     long declaredMonthlyIncome, int score, String band) {
+    return jdbc.sql("INSERT INTO approval_queue_entry(loan_id, customer_id, amount, term_months, purpose, "
+            + "declared_monthly_income, score, band, state, queued_at) "
+            + "VALUES (:loan, :cust, :amount, :term, :purpose, :income, :score, :band, 'ENQUEUE_FAILED', :at) "
+            + "ON CONFLICT (loan_id) DO NOTHING")
+        .param("loan", loanId).param("cust", customerId).param("amount", amount).param("term", termMonths)
+        .param("purpose", purpose).param("income", declaredMonthlyIncome).param("score", score)
+        .param("band", band).param("at", java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC)).update() == 1;
+  }
+
+  public boolean exists(UUID loanId) {
+    return jdbc.sql("SELECT EXISTS (SELECT 1 FROM approval_queue_entry WHERE loan_id = :l)").param("l", loanId)
+        .query(Boolean.class).single();
+  }
 }

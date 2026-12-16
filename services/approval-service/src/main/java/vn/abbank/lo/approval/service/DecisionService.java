@@ -25,7 +25,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.HttpClientErrorException;
 import vn.abbank.lo.approval.dto.DecisionRequest.Outcome;
 import vn.abbank.lo.approval.client.LoanStatusClient;
-import vn.abbank.lo.approval.consumer.ScoringResultsConsumer;
 import vn.abbank.lo.common.error.ApiException;
 import vn.abbank.lo.common.error.ErrorEnvelope.FieldError;
 import vn.abbank.lo.common.event.EventEnvelope;
@@ -108,7 +107,7 @@ public class DecisionService {
         throw "DECIDED".equals(now) ? alreadyDecided() : notDecidable();
       }
       store.insertDecision(loanId, outcome, officer, decidedAt, reason, request.note());
-      outbox.write(ScoringResultsConsumer.DECISIONS_TOPIC, event(entry, officer, request, decidedAt));
+      outbox.write(QueueIntakeService.DECISIONS_TOPIC, event(entry, officer, request, decidedAt));
     });
     log.info("decision recorded loanId={} outcome={} loanTraceId={}", loanId, outcome,
         store.traceId(loanId).orElse("n/a"));
@@ -193,5 +192,11 @@ public class DecisionService {
 
   private static ApiException notDecidable() {
     return new ApiException(HttpStatus.CONFLICT, "LOAN_NOT_DECIDABLE", "Hồ sơ không ở trạng thái có thể quyết định");
+  }
+
+  /** Verification read for GET /internal/decisions/{loanId}. */
+  public Decision decisionOf(java.util.UUID loanId) {
+    return store.decision(loanId).orElseThrow(
+        () -> new ApiException(HttpStatus.NOT_FOUND, "NOT_FOUND", "Chưa có quyết định cho hồ sơ này"));
   }
 }
