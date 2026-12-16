@@ -85,5 +85,8 @@ class AtomicDeadLetterRecovererIT {
     List<ConsumerRecord<String, String>> dlt =
         vn.abbank.lo.common.outbox.OutboxInboxIT_Reader.read("loan-applications.DLT", Duration.ofSeconds(8));
     assertThat(dlt.stream().filter(r -> loan.toString().equals(r.key())).toList()).hasSize(1);
+    // delivered to the listener exactly once, and the business handler never ran for it
+    assertThat(OutboxTestListener.RECORDS_BY_KEY.get(loan.toString()).get()).isEqualTo(1);
+    assertThat(OutboxTestListener.HANDLED_BY_KEY.keySet()).noneMatch(k -> k.endsWith("|" + loan));
   }
 }

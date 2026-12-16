@@ -20,6 +20,10 @@ public class OutboxTestListener implements DeadLetterHook {
   public static final AtomicInteger EFFECTS = new AtomicInteger();
   public static final AtomicInteger ATTEMPTS = new AtomicInteger();
   public static final AtomicInteger HOOK_CALLS = new AtomicInteger();
+  /** Records seen per Kafka record key (counted before any parsing), to assert on one specific message. */
+  public static final java.util.Map<String, AtomicInteger> RECORDS_BY_KEY = new ConcurrentHashMap<>();
+  /** Handler invocations per consumer group and Kafka record key (cached Spring contexts of other ITs share this JVM). */
+  public static final java.util.Map<String, AtomicInteger> HANDLED_BY_KEY = new ConcurrentHashMap<>();
   public static final Set<UUID> FAIL_FOR = ConcurrentHashMap.newKeySet();
 
   /** Artificial handler duration, to hold a message in flight (graceful shutdown test). */
@@ -36,8 +40,10 @@ public class OutboxTestListener implements DeadLetterHook {
 
   @KafkaListener(id = "common-test-listener", groupId = "${spring.kafka.consumer.group-id}", idIsGroup = false, topics = "loan-applications")
   public void on(ConsumerRecord<String, String> record, Acknowledgment ack) {
+    RECORDS_BY_KEY.computeIfAbsent(String.valueOf(record.key()), k -> new AtomicInteger()).incrementAndGet();
     processor.process(record, ack, group, Set.of("LoanSubmitted"), (EventEnvelope e) -> {
       ATTEMPTS.incrementAndGet();
+      HANDLED_BY_KEY.computeIfAbsent(group + "|" + record.key(), k -> new AtomicInteger()).incrementAndGet();
       if (DELAY_MS > 0) {
         try {
           Thread.sleep(DELAY_MS);
@@ -62,6 +68,8 @@ public class OutboxTestListener implements DeadLetterHook {
     ATTEMPTS.set(0);
     HOOK_CALLS.set(0);
     FAIL_FOR.clear();
+    RECORDS_BY_KEY.clear();
+    HANDLED_BY_KEY.clear();
     DELAY_MS = 0;
   }
 }

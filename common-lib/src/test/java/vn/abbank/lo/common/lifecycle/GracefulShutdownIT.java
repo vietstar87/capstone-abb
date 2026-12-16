@@ -53,17 +53,31 @@ class GracefulShutdownIT {
             Map.entry("lo.security.jwk-set-uri", "http://localhost:1/unused"),
             Map.entry("lo.security.issuer", "http://localhost:1/realms/unused"),
             Map.entry("lo.outbox.enabled", "false")))
-        .run("--spring.kafka.consumer.group-id=" + group); // command-line args beat src/test/resources/application.yml
+        .run("--spring.kafka.consumer.group-id=" + group,
+            "--spring.kafka.consumer.auto-offset-reset=latest"); // skip the backlog other ITs left on the shared topic // command-line args beat src/test/resources/application.yml
     try {
       ensureTopic();
+      // with offset reset 'latest' the message must be sent only after partitions are assigned
+      org.springframework.kafka.listener.MessageListenerContainer c =
+          ctx.getBean(org.springframework.kafka.config.KafkaListenerEndpointRegistry.class).getListenerContainer("common-test-listener");
+      int partitions;
+      try (AdminClient admin = admin()) {
+        partitions = admin.describeTopics(java.util.List.of("loan-applications")).allTopicNames().get()
+            .get("loan-applications").partitions().size();
+      }
+      org.springframework.kafka.listener.ConcurrentMessageListenerContainer<?, ?> cc =
+          (org.springframework.kafka.listener.ConcurrentMessageListenerContainer<?, ?>) c;
+      await().atMost(Duration.ofSeconds(60)).until(() -> cc.getAssignedPartitions().size() == partitions);
       UUID loan = UUID.randomUUID();
       EventEnvelope e = TestEvents.loanSubmitted(loan);
       ctx.getBean(KafkaTemplate.class).send("loan-applications", loan.toString(), ctx.getBean(EnvelopeCodec.class).serialize(e)).get();
-      await().atMost(Duration.ofSeconds(30)).until(() -> OutboxTestListener.ATTEMPTS.get() >= 1);
+      await().atMost(Duration.ofSeconds(60)).until(() -> OutboxTestListener.HANDLED_BY_KEY.containsKey(group + "|" + loan));
 
       ctx.close(); // the handler is still sleeping; graceful shutdown must wait for it
 
-      assertThat(OutboxTestListener.EFFECTS.get()).as("in-flight handler completed").isEqualTo(1);
+      // a fresh group reads the whole shared topic from the start, so count only this message
+      assertThat(OutboxTestListener.HANDLED_BY_KEY.get(group + "|" + loan).get()).as("in-flight handler ran once").isEqualTo(1);
+      assertThat(OutboxTestListener.EFFECTS.get()).as("in-flight handler completed").isGreaterThanOrEqualTo(1);
       await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(committedOffsetSum(group)).as("its offset is committed").isGreaterThanOrEqualTo(1));
       Long rows = jdbc().sql("SELECT count(*) FROM inbox_event WHERE event_id = :e AND consumer = :g")
           .param("e", e.eventId().toString()).param("g", group).query(Long.class).single();
