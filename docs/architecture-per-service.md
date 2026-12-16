@@ -19,9 +19,18 @@ consumer  ──┘        └──> (outbox) ─> Kafka (qua OutboxRelay của
 | `client` | Gọi đồng bộ sang service khác, có Resilience4j (loan, approval) | |
 | `channel` | Kênh thông báo giả lập (notification) | |
 
-Ba quy tắc:
+Ba quy tắc (đích muốn đạt):
 1. `controller` và `consumer` chỉ gọi `service`.
 2. Mọi thay đổi trạng thái đi qua `service`, trong một transaction.
 3. Ghi DB và ghi dòng `outbox_event` cùng transaction; không gọi Kafka trực tiếp.
 
 Service nhỏ có thể thiếu package: `customer` không có `consumer`/`model`; `scoring` không có `repository`.
+
+## Chỗ code chưa đạt quy tắc 1
+
+Việc đổi tên package chưa tách lớp. 16 class vẫn gọi thẳng `JdbcClient`, `*Store` hoặc `*Repository`:
+
+- Controller: admin (`AccountController`, `AdminLoanController`, `FailedEventController`), `InternalDecisionController`, `CustomerController`, `DisbursementController`, `InternalLoanController`, `NotificationController`, `InternalScoringController`.
+- Consumer/hook: admin (`DltConsumer`, `ReadModelConsumers`), approval (`ApprovalDeadLetterHook`, `ScoringResultsConsumer`), loan (`DisbursementsConsumer`), scoring (`LoanApplicationsConsumer`, `ScoringDeadLetterHook`).
+
+Hệ quả: một số truy vấn đọc và việc ghi bản ghi dead-letter nằm ở lớp web/Kafka. Chúng vẫn nằm trong transaction đúng và có test, nên hành vi không sai; chỉ cấu trúc chưa theo khuôn. Muốn sửa phải trích từng đoạn SQL ra `service`/`repository` ở từng service rồi chạy lại test.
