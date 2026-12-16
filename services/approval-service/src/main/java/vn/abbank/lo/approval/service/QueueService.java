@@ -1,4 +1,7 @@
-package vn.abbank.lo.approval.app;
+package vn.abbank.lo.approval.service;
+
+import vn.abbank.lo.approval.repository.ApprovalStore;
+import vn.abbank.lo.approval.model.QueueEntry;
 
 import java.util.ArrayList;
 import java.util.List;

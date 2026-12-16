@@ -1,4 +1,4 @@
-package vn.abbank.lo.approval.messaging;
+package vn.abbank.lo.approval.consumer;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;

@@ -1,4 +1,7 @@
-package vn.abbank.lo.approval.app;
+package vn.abbank.lo.approval.repository;
+
+import vn.abbank.lo.approval.model.Decision;
+import vn.abbank.lo.approval.model.QueueEntry;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;

@@ -1,4 +1,4 @@
-package vn.abbank.lo.approval.app;
+package vn.abbank.lo.approval.model;
 
 import java.time.Instant;
 import java.util.UUID;

@@ -1,4 +1,4 @@
-package vn.abbank.lo.approval.messaging;
+package vn.abbank.lo.approval.consumer;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,8 +10,8 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
-import vn.abbank.lo.approval.app.ApprovalStore;
-import vn.abbank.lo.approval.app.QueueEntry;
+import vn.abbank.lo.approval.repository.ApprovalStore;
+import vn.abbank.lo.approval.model.QueueEntry;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.kafka.EnvelopeProcessor;
 import vn.abbank.lo.common.outbox.OutboxWriter;

@@ -1,4 +1,4 @@
-package vn.abbank.lo.approval.app;
+package vn.abbank.lo.approval.dto;
 
 public record DecisionRequest(Outcome outcome, ReasonCode reasonCode, String note) {
 

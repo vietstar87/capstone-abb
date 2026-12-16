@@ -11,7 +11,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import vn.abbank.lo.approval.messaging.ApprovalDeadLetterHook;
+import vn.abbank.lo.approval.consumer.ApprovalDeadLetterHook;
 import vn.abbank.lo.common.event.EventEnvelope;
 
 /** T100: the dead-letter hook writes ENQUEUE_FAILED once and never touches a queued or decided loan. */

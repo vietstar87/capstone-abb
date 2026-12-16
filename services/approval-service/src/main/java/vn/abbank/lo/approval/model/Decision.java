@@ -1,4 +1,4 @@
-package vn.abbank.lo.approval.app;
+package vn.abbank.lo.approval.model;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;

@@ -1,4 +1,6 @@
-package vn.abbank.lo.approval.api;
+package vn.abbank.lo.approval.controller;
+
+import vn.abbank.lo.approval.service.DecisionService;
 
 import java.util.List;
 import java.util.UUID;
@@ -11,11 +13,11 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import vn.abbank.lo.approval.app.Decision;
-import vn.abbank.lo.approval.app.DecisionRequest;
-import vn.abbank.lo.approval.app.DecisionService;
-import vn.abbank.lo.approval.app.QueueEntry;
-import vn.abbank.lo.approval.app.QueueService;
+import vn.abbank.lo.approval.model.Decision;
+import vn.abbank.lo.approval.dto.DecisionRequest;
+import vn.abbank.lo.approval.service.DecisionService;
+import vn.abbank.lo.approval.model.QueueEntry;
+import vn.abbank.lo.approval.service.QueueService;
 
 @RestController
 @RequestMapping("/api/v1/approvals")

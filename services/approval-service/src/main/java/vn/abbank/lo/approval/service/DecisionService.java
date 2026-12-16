@@ -1,4 +1,9 @@
-package vn.abbank.lo.approval.app;
+package vn.abbank.lo.approval.service;
+
+import vn.abbank.lo.approval.dto.DecisionRequest;
+import vn.abbank.lo.approval.repository.ApprovalStore;
+import vn.abbank.lo.approval.model.Decision;
+import vn.abbank.lo.approval.model.QueueEntry;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -18,9 +23,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.HttpClientErrorException;
-import vn.abbank.lo.approval.app.DecisionRequest.Outcome;
+import vn.abbank.lo.approval.dto.DecisionRequest.Outcome;
 import vn.abbank.lo.approval.client.LoanStatusClient;
-import vn.abbank.lo.approval.messaging.ScoringResultsConsumer;
+import vn.abbank.lo.approval.consumer.ScoringResultsConsumer;
 import vn.abbank.lo.common.error.ApiException;
 import vn.abbank.lo.common.error.ErrorEnvelope.FieldError;
 import vn.abbank.lo.common.event.EventEnvelope;
