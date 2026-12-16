@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 1027" width="1010" height="1027" font-family="Helvetica, Arial, sans-serif">
+<defs>
+<marker id="mb" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#2563eb"/></marker>
+<marker id="mo" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#ea580c"/></marker>
+<marker id="mg" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#6b7280"/></marker>
+<marker id="mr" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#dc2626"/></marker>
+<marker id="mp" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#059669"/></marker>
+</defs>
+<rect width="1010" height="1027" fill="#ffffff"/>
+<text x="505" y="30" text-anchor="middle" font-size="18" font-weight="bold" fill="#111827">Luồng duyệt hồ sơ của cán bộ (GET hàng chờ + POST decision)</text>
+<rect x="28" y="48" width="124" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="90" y="68" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111827">Angular SPA</text>
+<text x="90" y="85" text-anchor="middle" font-size="10.5" fill="#6b7280">cán bộ (OFFICER)</text>
+<line x1="90" y1="94" x2="90" y2="911" stroke="#9ca3af" stroke-width="1" stroke-dasharray="5,4"/>
+<rect x="188" y="48" width="124" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="250" y="68" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111827">Keycloak</text>
+<text x="250" y="85" text-anchor="middle" font-size="10.5" fill="#6b7280">Admin API</text>
+<line x1="250" y1="94" x2="250" y2="911" stroke="#9ca3af" stroke-width="1" stroke-dasharray="5,4"/>
+<rect x="358" y="48" width="124" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="420" y="68" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111827">Approval Service</text>
+<text x="420" y="85" text-anchor="middle" font-size="10.5" fill="#6b7280">/api/v1/approvals</text>
+<line x1="420" y1="94" x2="420" y2="911" stroke="#9ca3af" stroke-width="1" stroke-dasharray="5,4"/>
+<rect x="548" y="48" width="124" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="610" y="68" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111827">Loan Service</text>
+<text x="610" y="85" text-anchor="middle" font-size="10.5" fill="#6b7280">/internal/loans/status</text>
+<line x1="610" y1="94" x2="610" y2="911" stroke="#9ca3af" stroke-width="1" stroke-dasharray="5,4"/>
+<rect x="718" y="48" width="124" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="780" y="68" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111827">PostgreSQL</text>
+<text x="780" y="85" text-anchor="middle" font-size="10.5" fill="#6b7280">schema approval</text>
+<line x1="780" y1="94" x2="780" y2="911" stroke="#9ca3af" stroke-width="1" stroke-dasharray="5,4"/>
+<rect x="868" y="48" width="124" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="930" y="68" text-anchor="middle" font-size="12.5" font-weight="bold" fill="#111827">Kafka</text>
+<text x="930" y="85" text-anchor="middle" font-size="10.5" fill="#6b7280">approval-decisions</text>
+<line x1="930" y1="94" x2="930" y2="911" stroke="#9ca3af" stroke-width="1" stroke-dasharray="5,4"/>
+<rect x="30" y="119" width="950" height="22" fill="#f3f4f6" opacity="0.95"/>
+<text x="42" y="135" font-size="12" font-weight="bold" fill="#374151">A. Xem hàng chờ duyệt</text>
+<line x1="90" y1="169" x2="416" y2="169" stroke="#2563eb" stroke-width="1.8" marker-end="url(#mb)"/>
+<rect x="100.19999999999999" y="150" width="309.6" height="16" fill="#ffffff" opacity="0.95"/>
+<text x="255.0" y="162" text-anchor="middle" font-size="11.5" fill="#111827">1. GET /api/v1/approvals/queue  Bearer (OFFICER)</text>
+<line x1="420" y1="217" x2="776" y2="217" stroke="#2563eb" stroke-width="1.8" marker-end="url(#mb)"/>
+<rect x="420.4" y="198" width="359.2" height="16" fill="#ffffff" opacity="0.95"/>
+<text x="600.0" y="210" text-anchor="middle" font-size="11.5" fill="#111827">2. Đọc các mục QUEUED (điểm, khung điểm, bản chụp hồ sơ)</text>
+<line x1="420" y1="265" x2="606" y2="265" stroke="#ea580c" stroke-width="1.8" marker-end="url(#mo)"/>
+<rect x="385.0" y="246" width="260.0" height="16" fill="#ffffff" opacity="0.95"/>
+<text x="515.0" y="258" text-anchor="middle" font-size="11.5" fill="#111827">3. POST /internal/loans/status {loanIds}</text>
+<rect x="360.6" y="272" width="308.79999999999995" height="15" fill="#ffffff" opacity="0.95"/>
+<text x="515.0" y="284" text-anchor="middle" font-size="10.5" fill="#6b7280">service token; hết thời gian chờ hoặc breaker mở: 503</text>
+<line x1="610" y1="313" x2="424" y2="313" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#mg)"/>
+<rect x="434.6" y="294" width="160.8" height="16" fill="#ffffff" opacity="0.95"/>
+<text x="515.0" y="306" text-anchor="middle" font-size="11.5" fill="#111827">4. trạng thái từng hồ sơ</text>
+<rect x="341.0" y="320" width="348.0" height="15" fill="#ffffff" opacity="0.95"/>
+<text x="515.0" y="332" text-anchor="middle" font-size="10.5" fill="#6b7280">chỉ giữ WAITING_APPROVAL; CANCELLED/FAILED chuyển thành VOID</text>
+<line x1="420" y1="361" x2="94" y2="361" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#mg)"/>
+<rect x="149.8" y="342" width="210.4" height="16" fill="#ffffff" opacity="0.95"/>
+<text x="255.0" y="354" text-anchor="middle" font-size="11.5" fill="#111827">5. 200 danh sách hồ sơ + điểm số</text>
+<rect x="30" y="393" width="950" height="22" fill="#f3f4f6" opacity="0.95"/>
+<text x="42" y="409" font-size="12" font-weight="bold" fill="#374151">B. Ra quyết định</text>
+<line x1="90" y1="443" x2="416" y2="443" stroke="#2563eb" stroke-width="1.8" marker-end="url(#mb)"/>
+<rect x="22.69999999999999" y="424" width="464.6" height="16" fill="#ffffff" opacity="0.95"/>
+<text x="255.0" y="436" text-anchor="middle" font-size="11.5" fill="#111827">6. POST /api/v1/approvals/{loanId}/decision {outcome, reasonCode?, note?}</text>
+<line x1="420" y1="491" x2="254" y2="491" stroke="#ea580c" stroke-width="1.8" marker-end="url(#mo)"/>
+<rect x="208.1" y="472" width="253.8" height="16" fill="#ffffff" opacity="0.95"/>
+<text x="335.0" y="484" text-anchor="middle" font-size="11.5" fill="#111827">7. Vai trò hiệu lực hiện tại của cán bộ</text>
+<line x1="250" y1="539" x2="416" y2="539" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#mg)"/>
+<rect x="146.1" y="520" width="377.8" height="16" fill="#ffffff" opacity="0.95"/>
+<text x="335.0" y="532" text-anchor="middle" font-size="11.5" fill="#111827">8. roles (chặn OFFICER + ADMIN cùng lúc: 403 ROLE_CONFLICT)</text>
+<rect x="420" y="573" width="8" height="34" fill="#dbeafe" stroke="#2563eb"/>
+<path d="M 428,581 h 26 v 22 h -26" fill="none" stroke="#2563eb" stroke-width="1.5" marker-end="url(#mb)"/>
+<rect x="458" y="585" width="520.4000000000001" height="16" fill="#ffffff" opacity="0.95"/>
+<text x="464" y="597" font-size="11.5" fill="#111827">9. Kiểm tra: sub khác chủ hồ sơ (SELF_DECISION), trạng thái QUEUED, dữ liệu hợp lệ</text>
+<line x1="420" y1="643" x2="606" y2="643" stroke="#ea580c" stroke-width="1.8" marker-end="url(#mo)"/>
+<rect x="397.4" y="624" width="235.20000000000002" height="16" fill="#ffffff" opacity="0.95"/>
+<text x="515.0" y="636" text-anchor="middle" font-size="11.5" fill="#111827">10. Loan còn WAITING_APPROVAL không?</text>
+<line x1="610" y1="691" x2="424" y2="691" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#mg)"/>
+<rect x="350.9" y="672" width="328.2" height="16" fill="#ffffff" opacity="0.95"/>
+<text x="515.0" y="684" text-anchor="middle" font-size="11.5" fill="#111827">11. trạng thái (không phải: 409 LOAN_NOT_DECIDABLE)</text>
+<line x1="420" y1="739" x2="776" y2="739" stroke="#2563eb" stroke-width="1.8" marker-end="url(#mb)"/>
+<rect x="423.5" y="720" width="353.0" height="16" fill="#ffffff" opacity="0.95"/>
+<text x="600.0" y="732" text-anchor="middle" font-size="11.5" fill="#111827">12. 1 transaction: QUEUED → DECIDED + decision + outbox</text>
+<rect x="358.8" y="746" width="482.4" height="15" fill="#ffffff" opacity="0.95"/>
+<text x="600.0" y="758" text-anchor="middle" font-size="10.5" fill="#6b7280">outbox: ApprovalApproved hoặc ApprovalRejected (không chứa ghi chú, không chứa điểm)</text>
+<line x1="420" y1="787" x2="94" y2="787" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#mg)"/>
+<rect x="137.39999999999998" y="768" width="235.20000000000002" height="16" fill="#ffffff" opacity="0.95"/>
+<text x="255.0" y="780" text-anchor="middle" font-size="11.5" fill="#111827">13. 200 {loanId, outcome, decidedAt}</text>
+<line x1="420" y1="835" x2="926" y2="835" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#mg)"/>
+<rect x="498.5" y="816" width="353.0" height="16" fill="#ffffff" opacity="0.95"/>
+<text x="675.0" y="828" text-anchor="middle" font-size="11.5" fill="#111827">14. Outbox relay phát event (bất đồng bộ, key = loanId)</text>
+<rect x="30" y="925" width="950" height="76" rx="8" fill="#f9fafb" stroke="#d1d5db"/>
+<text x="46" y="945" font-size="12" font-weight="bold" fill="#111827">Sau bước 14</text>
+<text x="46" y="963" font-size="11.5" font-weight="normal" fill="#111827">Loan Service: WAITING_APPROVAL → APPROVED hoặc REJECTED | Disbursement Service: chỉ xử lý ApprovalApproved (xem api-disbursement-flow.svg)</text>
+<text x="46" y="981" font-size="11.5" font-weight="normal" fill="#111827">Notification Service: thông báo kết quả cho khách hàng. Quyết định lần hai trên cùng hồ sơ: 409 ALREADY_DECIDED.</text>
+</svg>

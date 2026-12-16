@@ -6,6 +6,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -35,11 +36,11 @@ import vn.abbank.lo.loan.repository.LoanStatusHistoryRepository;
  * key up and maps by constraint name.
  */
 @Service
+@Slf4j
 public class SubmitLoanService {
 
   public record Result(LoanView loan, boolean created) {}
 
-  private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(SubmitLoanService.class);
   private static final Pattern KEY = Pattern.compile("[A-Za-z0-9_-]{16,64}");
   private static final String UQ_ACTIVE = "uq_loan_one_active";
 

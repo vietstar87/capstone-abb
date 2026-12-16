@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import vn.abbank.lo.approval.model.QueueEntry;
 import vn.abbank.lo.approval.repository.ApprovalQueueRepository;
@@ -18,9 +19,8 @@ import vn.abbank.lo.common.outbox.OutboxWriter;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class QueueIntakeService {
-
-  private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(QueueIntakeService.class);
 
   public static final String DECISIONS_TOPIC = "approval-decisions";
 

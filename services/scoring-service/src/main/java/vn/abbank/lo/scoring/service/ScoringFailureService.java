@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
@@ -21,12 +22,11 @@ import vn.abbank.lo.scoring.repository.ScoringFailureRepository;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ScoringFailureService {
 
   /** 1 attempt + 4 retries (research A2). */
   static final int ATTEMPTS = 5;
-
-  private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(ScoringFailureService.class);
 
   private final CreditAssessmentRepository assessments;
   private final ScoringFailureRepository failures;
