@@ -6,9 +6,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.producer.ProducerRecord;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -27,10 +26,8 @@ import vn.abbank.lo.common.observability.EnvelopeTraceContext;
  */
 @Component
 @ConditionalOnProperty(name = "lo.outbox.enabled", havingValue = "true", matchIfMissing = true)
+@Slf4j
 public class OutboxRelay {
-
-  private static final Logger log = LoggerFactory.getLogger(OutboxRelay.class);
-  private static final int BATCH = 100;
 
   private final OutboxEventRepository repository;
   private final TransactionTemplate tx;

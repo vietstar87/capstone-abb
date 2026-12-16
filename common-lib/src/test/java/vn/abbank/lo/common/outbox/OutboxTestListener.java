@@ -24,6 +24,8 @@ public class OutboxTestListener implements DeadLetterHook {
   public static final java.util.Map<String, AtomicInteger> RECORDS_BY_KEY = new ConcurrentHashMap<>();
   /** Handler invocations per consumer group and Kafka record key (cached Spring contexts of other ITs share this JVM). */
   public static final java.util.Map<String, AtomicInteger> HANDLED_BY_KEY = new ConcurrentHashMap<>();
+  /** Business effects per consumer group and Kafka record key (same reason as {@link #HANDLED_BY_KEY}). */
+  public static final java.util.Map<String, AtomicInteger> EFFECTS_BY_KEY = new ConcurrentHashMap<>();
   public static final Set<UUID> FAIL_FOR = ConcurrentHashMap.newKeySet();
 
   /** Artificial handler duration, to hold a message in flight (graceful shutdown test). */
@@ -57,7 +59,14 @@ public class OutboxTestListener implements DeadLetterHook {
         throw new IllegalStateException("boom");
       }
       EFFECTS.incrementAndGet();
+      EFFECTS_BY_KEY.computeIfAbsent(group + "|" + record.key(), k -> new AtomicInteger()).incrementAndGet();
     });
+  }
+
+  /** Effects produced by this context's own consumer group for one record key. */
+  public int effectsFor(String key) {
+    AtomicInteger n = EFFECTS_BY_KEY.get(group + "|" + key);
+    return n == null ? 0 : n.get();
   }
 
   @Override
@@ -72,6 +81,7 @@ public class OutboxTestListener implements DeadLetterHook {
     FAIL_FOR.clear();
     RECORDS_BY_KEY.clear();
     HANDLED_BY_KEY.clear();
+    EFFECTS_BY_KEY.clear();
     DELAY_MS = 0;
     DELAY_ONLY_FOR = null;
   }

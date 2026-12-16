@@ -6,10 +6,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.listener.ConsumerRecordRecoverer;
@@ -28,9 +27,8 @@ import vn.abbank.lo.common.outbox.OutboxWriter;
  * DLT copy, so there is no crash window between "DLT sent" and "failure recorded".
  */
 @Component
+@Slf4j
 public class AtomicDeadLetterRecoverer implements ConsumerRecordRecoverer {
-
-  private static final Logger log = LoggerFactory.getLogger(AtomicDeadLetterRecoverer.class);
 
   private final TransactionTemplate tx;
   private final InboxService inbox;

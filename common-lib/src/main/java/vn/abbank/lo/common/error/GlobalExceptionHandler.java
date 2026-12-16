@@ -3,8 +3,7 @@ package vn.abbank.lo.common.error;
 import jakarta.validation.ConstraintViolationException;
 import java.time.Instant;
 import java.util.List;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -24,9 +23,8 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 /** Maps every failure to the shared {@link ErrorEnvelope}. Internal details stay in the log only. */
 @RestControllerAdvice
 @Order(Ordered.LOWEST_PRECEDENCE - 10)
+@Slf4j
 public class GlobalExceptionHandler {
-
-  private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
   public static ErrorEnvelope envelope(String code, String message, List<ErrorEnvelope.FieldError> fields) {
     return new ErrorEnvelope(code, message, MDC.get("traceId"), Instant.now(), fields.isEmpty() ? null : fields);

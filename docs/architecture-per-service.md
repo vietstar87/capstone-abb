@@ -33,3 +33,12 @@ Service nhỏ có thể thiếu package: `customer` không có `consumer`; `scor
 - **Native query** (có `@Modifying`) chỉ dùng cho: `INSERT ... ON CONFLICT DO NOTHING` (idempotency, inbox, read model), `UPDATE ... now()` phía DB, `pg_advisory_xact_lock`, và `FOR UPDATE ... RETURNING` ở `LoanRepository.transition`.
 - Lưu ý: sau một native update, entity đã nạp trong cùng persistence context sẽ cũ. Trong transaction chuyển trạng thái của loan, chỉ đọc trạng thái/`customerId` bằng JPQL scalar, không nạp entity `Loan`.
 - `SchemaBoundaryIT` vẫn dùng `DriverManagerDataSource` chỉ để chạy Liquibase và kiểm tra quyền của role DB; đó là hạ tầng test, không phải truy cập dữ liệu.
+
+## Lombok
+
+Lombok (`provided`, managed by the Spring Boot BOM) is on every module; `lombok.config` sits in the repo root.
+
+- `@Slf4j` replaces hand-written loggers (except `SimulatedChannel`, which uses a custom logger name).
+- `@RequiredArgsConstructor` replaces constructors that only assign fields. Constructors with `@Value`/`@Qualifier` parameters stay manual because Lombok does not copy parameter annotations.
+- Entities use `@Getter` (class or field level), `@Setter` only on fields that are really mutated, and `@NoArgsConstructor(access = PROTECTED)`. No `@Data`, `@EqualsAndHashCode` or `@ToString` on entities.
+- DTOs and events stay `record`s.

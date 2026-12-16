@@ -1,5 +1,6 @@
 package vn.abbank.lo.common.inbox;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -7,13 +8,10 @@ import org.springframework.stereotype.Component;
  * JPA repository because {@code ON CONFLICT} has no JPQL equivalent; they share the caller's transaction.
  */
 @Component
+@RequiredArgsConstructor
 public class InboxService {
 
   private final InboxEventRepository repository;
-
-  public InboxService(InboxEventRepository repository) {
-    this.repository = repository;
-  }
 
   /**
    * @return true when this (eventId, consumer) has not been processed before and the caller must now apply the

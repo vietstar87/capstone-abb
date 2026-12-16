@@ -7,6 +7,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
@@ -19,6 +20,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /** Puts traceId/userId into MDC and returns {@code X-Trace-Id} on every response (NT-15). */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
+@RequiredArgsConstructor
 public class TraceMdcFilter extends OncePerRequestFilter {
 
   public static final String TRACE_ID = "traceId";
@@ -27,10 +29,6 @@ public class TraceMdcFilter extends OncePerRequestFilter {
   public static final String HEADER = "X-Trace-Id";
 
   private final Tracer tracer;
-
-  public TraceMdcFilter(Tracer tracer) {
-    this.tracer = tracer;
-  }
 
   @Override
   protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)

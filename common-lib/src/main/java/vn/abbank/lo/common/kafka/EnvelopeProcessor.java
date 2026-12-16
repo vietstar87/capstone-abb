@@ -3,10 +3,9 @@ package vn.abbank.lo.common.kafka;
 import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import java.util.function.Consumer;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -21,9 +20,8 @@ import vn.abbank.lo.common.observability.EnvelopeTraceContext;
  * transaction (inbox dedup + business change + outbox), and only after commit the manual offset ack (BR-11).
  */
 @Component
+@Slf4j
 public class EnvelopeProcessor {
-
-  private static final Logger log = LoggerFactory.getLogger(EnvelopeProcessor.class);
 
   private final EnvelopeCodec codec;
   private final InboxService inbox;

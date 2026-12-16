@@ -8,10 +8,15 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /** Row of the transactional outbox ({@code outbox_event}); written with the business change, sent by {@link OutboxRelay}. */
 @Entity
 @Table(name = "outbox_event")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OutboxEvent {
 
   @Id
@@ -46,8 +51,6 @@ public class OutboxEvent {
   @Column(name = "sent_at")
   private Instant sentAt;
 
-  protected OutboxEvent() {}
-
   OutboxEvent(UUID eventId, String messageKey, String topic, String eventType, String payload, String headers,
       String traceId) {
     this.eventId = eventId;
@@ -58,17 +61,6 @@ public class OutboxEvent {
     this.headers = headers;
     this.traceId = traceId;
   }
-
-  public Long getSeq() { return seq; }
-  public UUID getEventId() { return eventId; }
-  public String getMessageKey() { return messageKey; }
-  public String getTopic() { return topic; }
-  public String getEventType() { return eventType; }
-  public String getPayload() { return payload; }
-  public String getHeaders() { return headers; }
-  public String getTraceId() { return traceId; }
-  public Instant getCreatedAt() { return createdAt; }
-  public Instant getSentAt() { return sentAt; }
 
   void markSent(Instant at) { this.sentAt = at; }
 }

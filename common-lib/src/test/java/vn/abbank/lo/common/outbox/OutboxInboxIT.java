@@ -49,6 +49,7 @@ public class OutboxInboxIT {
   @Autowired OutboxEventRepository outbox;
   @Autowired InboxEventRepository inbox;
   @Autowired PlatformTransactionManager txm;
+  @Autowired OutboxTestListener listener;
   @Autowired EnvelopeCodec codec;
   @Autowired org.springframework.kafka.core.KafkaTemplate<String, String> kafka;
 
@@ -76,7 +77,7 @@ public class OutboxInboxIT {
     List<UUID> order = outbox.findAll().stream().filter(o -> o.getMessageKey().equals(loan.toString()))
         .sorted(java.util.Comparator.comparing(OutboxEvent::getSeq)).map(OutboxEvent::getEventId).toList();
     assertThat(order).containsExactlyElementsOf(sent.stream().map(EventEnvelope::eventId).toList());
-    await().atMost(Duration.ofSeconds(20)).until(() -> OutboxTestListener.EFFECTS.get() == 3);
+    await().atMost(Duration.ofSeconds(20)).until(() -> listener.effectsFor(loan.toString()) == 3);
   }
 
   @Test
@@ -89,7 +90,7 @@ public class OutboxInboxIT {
     await().atMost(Duration.ofSeconds(20)).until(() -> OutboxTestListener.ATTEMPTS.get() >= 1);
     // give the duplicate time to arrive and be skipped
     await().pollDelay(Duration.ofSeconds(3)).atMost(Duration.ofSeconds(10)).until(() -> true);
-    assertThat(OutboxTestListener.EFFECTS.get()).isEqualTo(1);
+    assertThat(listener.effectsFor(loan.toString())).isEqualTo(1);
     long rows = inbox.findAll().stream().filter(i -> i.getEventId().equals(e.eventId().toString())).count();
     assertThat(rows).isEqualTo(1);
   }

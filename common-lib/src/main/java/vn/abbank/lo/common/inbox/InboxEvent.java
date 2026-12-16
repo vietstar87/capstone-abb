@@ -8,11 +8,16 @@ import jakarta.persistence.Table;
 import java.io.Serializable;
 import java.time.Instant;
 import java.util.Objects;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /** Row of the idempotent-consumer inbox ({@code inbox_event}); key = (event id, consumer name). */
 @Entity
 @Table(name = "inbox_event")
 @IdClass(InboxEvent.Key.class)
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class InboxEvent {
 
   @Id
@@ -27,13 +32,6 @@ public class InboxEvent {
 
   @Column(name = "processed_at", insertable = false, updatable = false)
   private Instant processedAt;
-
-  protected InboxEvent() {}
-
-  public String getEventId() { return eventId; }
-  public String getConsumer() { return consumer; }
-  public String getOutcome() { return outcome; }
-  public Instant getProcessedAt() { return processedAt; }
 
   public static class Key implements Serializable {
     private String eventId;

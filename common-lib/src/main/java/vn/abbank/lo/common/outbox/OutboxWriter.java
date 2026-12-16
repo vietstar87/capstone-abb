@@ -3,21 +3,18 @@ package vn.abbank.lo.common.outbox;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import java.util.Map;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
 
 /** Writes events to the outbox inside the business transaction (transactional outbox, constitution III). */
 @Component
+@RequiredArgsConstructor
 public class OutboxWriter {
 
   private final OutboxEventRepository repository;
   private final EnvelopeCodec codec;
-
-  public OutboxWriter(OutboxEventRepository repository, EnvelopeCodec codec) {
-    this.repository = repository;
-    this.codec = codec;
-  }
 
   /** Validates the envelope against its JSON Schema, then stores it for the relay. Key = loan id. */
   public void write(String topic, EventEnvelope envelope) {

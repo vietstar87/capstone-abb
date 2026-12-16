@@ -6,6 +6,7 @@ import io.micrometer.tracing.Tracer;
 import java.security.SecureRandom;
 import java.util.HexFormat;
 import java.util.function.Supplier;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 
@@ -14,15 +15,12 @@ import org.springframework.stereotype.Component;
  * envelope's traceId, and consumers always put the envelope's traceId in MDC (the envelope wins over headers).
  */
 @Component
+@RequiredArgsConstructor
 public class EnvelopeTraceContext {
 
   private static final SecureRandom RANDOM = new SecureRandom();
 
   private final Tracer tracer;
-
-  public EnvelopeTraceContext(Tracer tracer) {
-    this.tracer = tracer;
-  }
 
   /** TraceId of the current request/span, or a fresh one outside any span. */
   public String currentTraceId() {
