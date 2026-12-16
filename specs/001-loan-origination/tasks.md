@@ -31,7 +31,7 @@ description: "Task list for Loan Origination (Spring Boot microservices, Angular
 - [X] T001 Create Maven parent `pom.xml` (Java 21, Spring Boot 3.5.x BOM, Liquibase, Resilience4j, Testcontainers, Cucumber BOMs; modules `common-lib`, 7 services, `e2e`) per plan.md Structure Decision
 - [X] T002 Create module poms `common-lib/pom.xml` and `services/{customer,loan,scoring,approval,disbursement,notification,admin}-service/pom.xml` (depend on `common-lib`; Spring Data JPA, `ddl-auto=validate`)
 - [X] T003 [P] Scaffold Angular 20 workspace in `frontend/` (routing, lazy areas `customer` and `staff`, `angular-oauth2-oidc`, eslint) with `frontend/package.json`
-- [X] T004 [P] Scaffold Cucumber E2E module `e2e/pom.xml` and JUnit Platform runner `e2e/src/test/java/vn/abbank/lo/e2e/RunCucumberTest.java` (plugins: html/json report to `e2e/target/cucumber-report`, tag filter property)
+- [X] T004 [P] Scaffold Cucumber E2E module `e2e/pom.xml` and JUnit Platform runner `e2e/src/test/java/vn/abbank/lo/e2e/RunCucumberIT.java` (plugins: html/json report to `e2e/target/cucumber-report`, tag filter property)
 - [X] T005 [P] Create deploy skeleton `deploy/.env.example` (empty placeholders only), `deploy/postgres/init/`, `deploy/kafka/init/`, `deploy/keycloak/` (research.md B1, B10)
 - [X] T006 [P] Write `scripts/init-env.sh`: generate random secrets and seed-user passwords into gitignored `deploy/.env` when empty (research.md B1 Secret)
 - [X] T007 [P] Extend `.gitignore` with `deploy/.env`, `e2e/target/`, `frontend/dist/`, `frontend/node_modules/`, `**/target/`
