@@ -194,5 +194,10 @@ public class ResilienceSteps {
     List<Map<String, Object>> n = OpsApi.notifications(loanId);
     assertThat(count(n, "APPROVED")).isEqualTo(1);
     assertThat(count(n, "DISBURSED")).isEqualTo(1);
+    // Kafka's own log must be on the volume too: the records of this loan are still on the topics (NFR-04, NFR-05)
+    for (String topic : new String[] {"loan-applications", "scoring-results", "approval-decisions", "disbursements"}) {
+      assertThat(vn.abbank.lo.e2e.support.TopicScan.valuesContaining(topic, loanId, java.time.Duration.ofSeconds(15)))
+          .as("record of the loan survives on " + topic).isNotEmpty();
+    }
   }
 }

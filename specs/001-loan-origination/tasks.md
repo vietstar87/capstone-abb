@@ -13,6 +13,8 @@ description: "Task list for Loan Origination (Spring Boot microservices, Angular
 
 **Organization**: Grouped by user story (spec.md). Story labels map to spec.md: US1 submit and score, US2 approval, US3 disbursement and notification, US4 cancel, US5 idempotency and concurrency, US6 failures and restart, US7 admin, US8 security and operations. Phases are ordered by priority (P1: US1, US2, US5; P2: US3, US4, US6, US8; P3: US7).
 
+> Ghi chú: sau khi hoàn tất, các package trong `services/*` được đổi sang `controller/consumer/service/model/repository/dto` (xem `docs/architecture-per-service.md`). Đường dẫn `api/`, `app/`, `domain/`, `messaging/` trong các task bên dưới là tên cũ.
+
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: parallelizable. A contiguous run of [P] tasks depends only on tasks above the run, never on a task inside the run; a task that needs an earlier task's output in the same run is not marked [P]
