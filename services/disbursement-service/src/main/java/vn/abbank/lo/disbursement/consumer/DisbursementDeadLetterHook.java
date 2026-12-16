@@ -1,4 +1,4 @@
-package vn.abbank.lo.disbursement.messaging;
+package vn.abbank.lo.disbursement.consumer;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Optional;
@@ -9,7 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.kafka.DeadLetterHook;
-import vn.abbank.lo.disbursement.app.CompensationService;
+import vn.abbank.lo.disbursement.service.CompensationService;
 
 /**
  * An ApprovalApproved that exhausted its retries ends as FAILED -> COMPENSATED in the recoverer's own transaction

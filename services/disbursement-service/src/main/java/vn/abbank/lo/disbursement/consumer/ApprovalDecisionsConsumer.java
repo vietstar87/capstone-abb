@@ -1,4 +1,4 @@
-package vn.abbank.lo.disbursement.messaging;
+package vn.abbank.lo.disbursement.consumer;
 
 import java.util.Set;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -6,7 +6,7 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 import vn.abbank.lo.common.kafka.EnvelopeProcessor;
-import vn.abbank.lo.disbursement.app.DisbursementService;
+import vn.abbank.lo.disbursement.service.DisbursementService;
 
 /** Only ApprovalApproved starts a (SIMULATED) disbursement; every other event type on the topic is skipped. */
 @Component
