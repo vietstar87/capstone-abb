@@ -188,7 +188,22 @@ public abstract class LoanITBase {
   }
 
   protected void awaitStatus(UUID loanId, String expected) {
-    await().atMost(Duration.ofSeconds(20)).until(() -> expected.equals(status(loanId)));
+    try {
+      await().atMost(Duration.ofSeconds(20)).until(() -> expected.equals(status(loanId)));
+    } catch (org.awaitility.core.ConditionTimeoutException e) {
+      throw new AssertionError("loan " + loanId + " never reached " + expected + "; " + diagnose(loanId), e);
+    }
+  }
+
+  /** Self-diagnosis for a stuck saga: pins relay vs fake scoring vs loan consumer in one line. */
+  protected String diagnose(UUID loanId) {
+    return "status=" + status(loanId)
+        + " outboxSent=" + count("SELECT count(*) FROM outbox_event WHERE message_key = ? AND sent_at IS NOT NULL", loanId.toString())
+        + "/" + count("SELECT count(*) FROM outbox_event WHERE message_key = ?", loanId.toString())
+        + " fakeScoringProduced=" + LoanTestConfig.FakeScoring.PRODUCED.containsKey(loanId)
+        + " rejections=" + rejections(loanId)
+        + " history=" + jdbc.sql("SELECT to_status FROM loan_status_history WHERE loan_id = :i ORDER BY id")
+            .param("i", loanId).query(String.class).list();
   }
 
   /** Terminates the active loan so the same customer can submit again (legal PENDING/SCORING/... transitions). */

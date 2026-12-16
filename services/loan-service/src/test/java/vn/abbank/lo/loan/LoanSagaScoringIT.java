@@ -38,8 +38,7 @@ class LoanSagaScoringIT extends LoanITBase {
       assertThat(getLoan(id).status()).isEqualTo(200);
       assertThat(redisTemplate.hasKey("loan:" + id)).isTrue();
 
-      await().atMost(Duration.ofSeconds(20)).untilAsserted(
-          () -> assertThat(getLoan(id).json().get("status").asText()).isEqualTo("WAITING_APPROVAL"));
+      awaitStatus(id, "WAITING_APPROVAL");
 
       String band = LoanTestConfig.FakeScoring.PRODUCED.get(id);
       assertThat(band).isEqualTo(amount == 20_000_000L ? "NOT_ELIGIBLE" : amount == 60_000_000L ? "MANUAL_REVIEW" : "ELIGIBLE");
