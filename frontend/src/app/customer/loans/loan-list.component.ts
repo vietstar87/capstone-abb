@@ -39,7 +39,7 @@ import { Loan, formatVnd, statusLabel } from './loan.models';
               <td>{{ l.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
               <td>{{ vnd(l.amount) }}</td>
               <td>{{ l.termMonths }} tháng</td>
-              <td data-testid="loan-status">{{ label(l.status) }}</td>
+              <td><span [attr.data-status]="l.status" data-testid="loan-status">{{ label(l.status) }}</span></td>
               <td>
                 <a [routerLink]="['/customer/loans', l.id]" [attr.aria-label]="'Xem chi tiết hồ sơ ' + l.id"
                    [attr.data-testid]="'loan-detail-link-' + l.id">Chi tiết</a>

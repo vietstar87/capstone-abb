@@ -23,7 +23,7 @@ import { Loan, canCancelLoan, formatVnd, statusLabel } from './loan.models';
     } @else if (loan(); as l) {
       <h1>Hồ sơ vay</h1>
       <p class="muted" data-testid="loan-id">Mã hồ sơ: {{ l.id }}</p>
-      <p>Trạng thái: <strong data-testid="loan-status">{{ label(l.status) }}</strong></p>
+      <p>Trạng thái: <strong [attr.data-status]="l.status" data-testid="loan-status">{{ label(l.status) }}</strong></p>
       @if (actionError(); as ae) {
         <p role="alert" class="error" data-testid="loan-action-error">{{ ae }}</p>
       }

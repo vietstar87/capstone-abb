@@ -24,7 +24,7 @@ import { Disbursement, disbursementLabel } from './disbursement.models';
         <button type="button" (click)="load()" data-testid="disb-retry">Thử lại</button>
       </div>
     } @else if (d(); as x) {
-      <p>Trạng thái: <strong data-testid="disb-status">{{ label(x.status) }}</strong></p>
+      <p>Trạng thái: <strong [attr.data-status]="x.status" data-testid="disb-status">{{ label(x.status) }}</strong></p>
       @if (x.simulated) {
         <p class="muted" data-testid="disb-simulated">Giao dịch giải ngân này là MÔ PHỎNG, không có tiền thật được chuyển.</p>
       }
