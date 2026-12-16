@@ -1,4 +1,4 @@
-package vn.abbank.lo.loan.domain;
+package vn.abbank.lo.loan.model;
 
 import java.util.HashMap;
 import java.util.List;

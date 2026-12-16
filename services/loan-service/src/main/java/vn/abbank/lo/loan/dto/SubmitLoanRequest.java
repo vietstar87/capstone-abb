@@ -1,4 +1,4 @@
-package vn.abbank.lo.loan.api;
+package vn.abbank.lo.loan.dto;
 
 import java.util.ArrayList;
 import java.util.List;

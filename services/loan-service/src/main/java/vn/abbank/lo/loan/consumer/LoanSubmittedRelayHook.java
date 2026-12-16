@@ -1,11 +1,11 @@
-package vn.abbank.lo.loan.messaging;
+package vn.abbank.lo.loan.consumer;
 
 import java.util.UUID;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 import vn.abbank.lo.common.outbox.OutboxPublishListener;
-import vn.abbank.lo.loan.app.LoanTransitions;
-import vn.abbank.lo.loan.domain.LoanStatus;
+import vn.abbank.lo.loan.service.LoanTransitions;
+import vn.abbank.lo.loan.model.LoanStatus;
 
 /** Runs in the relay transaction: a Kafka-acknowledged {@code LoanSubmitted} moves PENDING to SCORING. */
 @Component

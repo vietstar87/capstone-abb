@@ -1,4 +1,4 @@
-package vn.abbank.lo.loan.app;
+package vn.abbank.lo.loan.service;
 
 import java.util.List;
 import java.util.Optional;
@@ -10,9 +10,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import vn.abbank.lo.common.cache.CacheAsideSupport;
-import vn.abbank.lo.loan.domain.LoanRepository;
-import vn.abbank.lo.loan.domain.LoanStatus;
-import vn.abbank.lo.loan.domain.TransitionRules;
+import vn.abbank.lo.loan.repository.LoanRepository;
+import vn.abbank.lo.loan.model.LoanStatus;
+import vn.abbank.lo.loan.model.TransitionRules;
 
 /**
  * The only place a loan status changes: conditional update from the from-set in {@code loan_transition_rule},

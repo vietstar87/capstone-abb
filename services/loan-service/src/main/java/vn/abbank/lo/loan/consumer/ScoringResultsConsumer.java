@@ -1,4 +1,4 @@
-package vn.abbank.lo.loan.messaging;
+package vn.abbank.lo.loan.consumer;
 
 import java.util.Set;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -8,8 +8,8 @@ import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.kafka.EnvelopeProcessor;
-import vn.abbank.lo.loan.app.LoanTransitions;
-import vn.abbank.lo.loan.domain.LoanStatus;
+import vn.abbank.lo.loan.service.LoanTransitions;
+import vn.abbank.lo.loan.model.LoanStatus;
 
 /**
  * Applies {@code ScoringCompleted}: SCORING to WAITING_APPROVAL, or both moves in one transaction when the relay

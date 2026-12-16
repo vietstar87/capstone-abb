@@ -1,10 +1,10 @@
-package vn.abbank.lo.loan.app;
+package vn.abbank.lo.loan.service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
-import vn.abbank.lo.loan.api.SubmitLoanRequest;
+import vn.abbank.lo.loan.dto.SubmitLoanRequest;
 
 /**
  * Canonical form of a submit request for {@code idempotency_key.request_hash}: fixed field order

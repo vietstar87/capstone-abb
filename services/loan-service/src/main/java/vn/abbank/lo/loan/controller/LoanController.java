@@ -1,4 +1,7 @@
-package vn.abbank.lo.loan.api;
+package vn.abbank.lo.loan.controller;
+
+import vn.abbank.lo.loan.dto.SubmitLoanRequest;
+import vn.abbank.lo.loan.dto.LoanView;
 
 import java.util.List;
 import java.util.UUID;
@@ -14,9 +17,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import vn.abbank.lo.common.error.ApiException;
-import vn.abbank.lo.loan.app.CancelLoanService;
-import vn.abbank.lo.loan.app.LoanQueryService;
-import vn.abbank.lo.loan.app.SubmitLoanService;
+import vn.abbank.lo.loan.service.CancelLoanService;
+import vn.abbank.lo.loan.service.LoanQueryService;
+import vn.abbank.lo.loan.service.SubmitLoanService;
 
 @RestController
 @PreAuthorize("hasRole('CUSTOMER')")

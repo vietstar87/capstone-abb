@@ -1,4 +1,6 @@
-package vn.abbank.lo.loan.app;
+package vn.abbank.lo.loan.service;
+
+import vn.abbank.lo.loan.model.Loan;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
@@ -11,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.outbox.OutboxWriter;
-import vn.abbank.lo.loan.domain.LoanStatus;
+import vn.abbank.lo.loan.model.LoanStatus;
 
 /**
  * Loan is the sole authority of {@code FAILED} (D-2, research B3). ScoringFailed, ApprovalEnqueueFailed and an

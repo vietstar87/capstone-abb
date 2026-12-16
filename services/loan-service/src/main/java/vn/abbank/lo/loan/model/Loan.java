@@ -1,4 +1,6 @@
-package vn.abbank.lo.loan.domain;
+package vn.abbank.lo.loan.model;
+
+import vn.abbank.lo.loan.repository.LoanRepository;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

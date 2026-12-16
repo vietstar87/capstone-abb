@@ -1,4 +1,4 @@
-package vn.abbank.lo.loan.domain;
+package vn.abbank.lo.loan.model;
 
 /** The seven loan states (data-model.md loan.status). Allowed moves live in table loan_transition_rule. */
 public enum LoanStatus {

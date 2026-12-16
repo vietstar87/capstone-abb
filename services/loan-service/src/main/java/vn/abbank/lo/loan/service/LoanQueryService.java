@@ -1,4 +1,4 @@
-package vn.abbank.lo.loan.app;
+package vn.abbank.lo.loan.service;
 
 import java.util.List;
 import java.util.Optional;
@@ -6,9 +6,9 @@ import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import vn.abbank.lo.common.cache.CacheAsideSupport;
-import vn.abbank.lo.loan.api.LoanView;
-import vn.abbank.lo.loan.domain.Loan;
-import vn.abbank.lo.loan.domain.LoanRepository;
+import vn.abbank.lo.loan.dto.LoanView;
+import vn.abbank.lo.loan.model.Loan;
+import vn.abbank.lo.loan.repository.LoanRepository;
 
 /** Read side. Detail is cache-aside in Redis; the database stays the source of truth. */
 @Service

@@ -1,4 +1,4 @@
-package vn.abbank.lo.loan.app;
+package vn.abbank.lo.loan.service;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
@@ -13,8 +13,8 @@ import vn.abbank.lo.common.error.ApiException;
 import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.outbox.OutboxWriter;
-import vn.abbank.lo.loan.api.LoanView;
-import vn.abbank.lo.loan.domain.LoanStatus;
+import vn.abbank.lo.loan.dto.LoanView;
+import vn.abbank.lo.loan.model.LoanStatus;
 
 /**
  * Customer cancel (BR-12/BR-13): conditional update to CANCELLED from PENDING/SCORING only (the from-set comes from

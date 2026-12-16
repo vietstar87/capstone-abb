@@ -1,8 +1,10 @@
-package vn.abbank.lo.loan.messaging;
+package vn.abbank.lo.loan.consumer;
+
+import vn.abbank.lo.loan.model.Loan;
 
 import org.springframework.stereotype.Component;
 import vn.abbank.lo.common.event.EventEnvelope;
-import vn.abbank.lo.loan.app.FailLoanService;
+import vn.abbank.lo.loan.service.FailLoanService;
 
 /**
  * Handler for the two failure signals Loan accepts: {@code ScoringFailed} (scoring-results) and

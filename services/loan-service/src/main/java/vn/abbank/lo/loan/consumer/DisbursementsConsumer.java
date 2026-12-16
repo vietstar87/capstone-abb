@@ -1,4 +1,4 @@
-package vn.abbank.lo.loan.messaging;
+package vn.abbank.lo.loan.consumer;
 
 import java.util.Set;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -9,7 +9,7 @@ import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.kafka.EnvelopeProcessor;
-import vn.abbank.lo.loan.app.LoanTransitions;
+import vn.abbank.lo.loan.service.LoanTransitions;
 
 /**
  * Disbursement* events become {@code loan_timeline_note} rows only. The loan status is never touched: disbursement

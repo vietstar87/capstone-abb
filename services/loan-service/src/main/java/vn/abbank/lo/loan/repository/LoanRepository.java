@@ -1,4 +1,6 @@
-package vn.abbank.lo.loan.domain;
+package vn.abbank.lo.loan.repository;
+
+import vn.abbank.lo.loan.model.Loan;
 
 import java.util.Collection;
 import java.util.List;

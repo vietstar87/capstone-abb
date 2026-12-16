@@ -1,4 +1,6 @@
-package vn.abbank.lo.loan.api;
+package vn.abbank.lo.loan.controller;
+
+import vn.abbank.lo.loan.model.Loan;
 
 import java.util.List;
 import java.util.UUID;
@@ -8,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import vn.abbank.lo.common.error.ApiException;
 import vn.abbank.lo.common.error.ErrorEnvelope.FieldError;
-import vn.abbank.lo.loan.domain.LoanRepository;
+import vn.abbank.lo.loan.repository.LoanRepository;
 
 /** Approval -> Loan status check (D-1). Caller allowlist (azp=approval-service-client) is in application.yml. */
 @RestController

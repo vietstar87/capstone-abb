@@ -1,4 +1,4 @@
-package vn.abbank.lo.loan.app;
+package vn.abbank.lo.loan.service;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
@@ -18,12 +18,12 @@ import vn.abbank.lo.common.error.ErrorEnvelope.FieldError;
 import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.outbox.OutboxWriter;
-import vn.abbank.lo.loan.api.LoanView;
-import vn.abbank.lo.loan.api.SubmitLoanRequest;
+import vn.abbank.lo.loan.dto.LoanView;
+import vn.abbank.lo.loan.dto.SubmitLoanRequest;
 import vn.abbank.lo.loan.client.CustomerClient;
-import vn.abbank.lo.loan.domain.Loan;
-import vn.abbank.lo.loan.domain.LoanIdGenerator;
-import vn.abbank.lo.loan.domain.LoanRepository;
+import vn.abbank.lo.loan.model.Loan;
+import vn.abbank.lo.loan.model.LoanIdGenerator;
+import vn.abbank.lo.loan.repository.LoanRepository;
 
 /**
  * Idempotent submit (BR-03, BR-10). Order: key lookup (no Customer call on a hit), eligibility, then ONE

@@ -1,4 +1,6 @@
-package vn.abbank.lo.loan.messaging;
+package vn.abbank.lo.loan.consumer;
+
+import vn.abbank.lo.loan.model.Loan;
 
 import java.util.Optional;
 import java.util.Set;
@@ -7,7 +9,7 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.stereotype.Component;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.kafka.DeadLetterHook;
-import vn.abbank.lo.loan.app.FailLoanService;
+import vn.abbank.lo.loan.service.FailLoanService;
 
 /**
  * Runs inside the atomic recoverer transaction. An exhausted ScoringCompleted/ScoringFailed/ApprovalEnqueueFailed
