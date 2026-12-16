@@ -2,6 +2,7 @@ package vn.abbank.lo.e2e.support;
 
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
 import io.cucumber.java.After;
@@ -27,7 +28,10 @@ public class PlaywrightSession {
   @Before("@ui")
   public void open() {
     Playwright pw = Playwright.create();
-    Browser browser = pw.chromium().launch();
+    // -De2e.headed=true opens a visible window; -De2e.slowmo=<ms> slows every action so a person can follow it
+    Browser browser = pw.chromium().launch(new BrowserType.LaunchOptions()
+        .setHeadless(!Boolean.getBoolean("e2e.headed"))
+        .setSlowMo(Double.parseDouble(System.getProperty("e2e.slowmo", "0"))));
     BrowserContext ctx = browser.newContext();
     ctx.tracing().start(new com.microsoft.playwright.Tracing.StartOptions().setScreenshots(true).setSnapshots(true));
     PW.set(pw);
