@@ -1,4 +1,4 @@
-package vn.abbank.lo.customer;
+package vn.abbank.lo.customer.repository;
 
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;

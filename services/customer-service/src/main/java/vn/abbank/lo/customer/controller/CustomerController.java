@@ -1,4 +1,4 @@
-package vn.abbank.lo.customer.api;
+package vn.abbank.lo.customer.controller;
 
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -9,9 +9,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import vn.abbank.lo.common.error.ApiException;
-import vn.abbank.lo.customer.CustomerRepository.CustomerRow;
-import vn.abbank.lo.customer.CustomerService;
-import vn.abbank.lo.customer.CustomerService.Eligibility;
+import vn.abbank.lo.customer.repository.CustomerRepository.CustomerRow;
+import vn.abbank.lo.customer.service.CustomerService;
+import vn.abbank.lo.customer.service.CustomerService.Eligibility;
 
 @RestController
 public class CustomerController {

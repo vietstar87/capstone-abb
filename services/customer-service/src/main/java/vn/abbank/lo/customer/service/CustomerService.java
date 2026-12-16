@@ -1,5 +1,6 @@
-package vn.abbank.lo.customer;
+package vn.abbank.lo.customer.service;
 
+import vn.abbank.lo.customer.repository.CustomerRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import java.util.Optional;
@@ -13,7 +14,7 @@ import org.springframework.web.client.RestClientException;
 import vn.abbank.lo.common.error.ApiException;
 import vn.abbank.lo.common.keycloak.KeycloakAdminClient;
 import vn.abbank.lo.common.resilience.ResilienceConfig.ResilientCaller;
-import vn.abbank.lo.customer.CustomerRepository.CustomerRow;
+import vn.abbank.lo.customer.repository.CustomerRepository.CustomerRow;
 
 /**
  * Customer identity lives in Keycloak; this service keeps a just-in-time copy (data-model.md customer.id) and
