@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import vn.abbank.lo.admin.repository.FailedEventStore;
+import vn.abbank.lo.admin.service.FailedEventService;
 import vn.abbank.lo.admin.service.ReplayService;
 
 /** Permanent failures (from the .DLT topics), their replay, and the immutable replay log. */
@@ -21,17 +21,17 @@ import vn.abbank.lo.admin.service.ReplayService;
 @PreAuthorize("hasRole('ADMIN')")
 public class FailedEventController {
 
-  private final FailedEventStore store;
+  private final FailedEventService failedEvents;
   private final ReplayService replay;
 
-  public FailedEventController(FailedEventStore store, ReplayService replay) {
-    this.store = store;
+  public FailedEventController(FailedEventService failedEvents, ReplayService replay) {
+    this.failedEvents = failedEvents;
     this.replay = replay;
   }
 
   @GetMapping("/failed-events")
   public List<FailedEventView> failedEvents() {
-    return store.newestFirst(500);
+    return failedEvents.newestFirst();
   }
 
   @PostMapping("/failed-events/{id}/replay")
@@ -41,6 +41,6 @@ public class FailedEventController {
 
   @GetMapping("/replay-log")
   public List<ReplayLogEntry> replayLog() {
-    return store.replayLogNewestFirst(500);
+    return failedEvents.replayLogNewestFirst();
   }
 }

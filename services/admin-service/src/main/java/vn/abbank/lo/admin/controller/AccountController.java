@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.abbank.lo.admin.service.AccountService;
-import vn.abbank.lo.admin.repository.PermissionLogStore;
 
 /** Account and role management plus the immutable permission log. No decision endpoint exists here (BR-06). */
 @RestController
@@ -29,11 +28,9 @@ import vn.abbank.lo.admin.repository.PermissionLogStore;
 public class AccountController {
 
   private final AccountService accounts;
-  private final PermissionLogStore permissionLog;
 
-  public AccountController(AccountService accounts, PermissionLogStore permissionLog) {
+  public AccountController(AccountService accounts) {
     this.accounts = accounts;
-    this.permissionLog = permissionLog;
   }
 
   @PostMapping("/accounts")
@@ -60,6 +57,6 @@ public class AccountController {
 
   @GetMapping("/permission-log")
   public List<PermissionLogEntry> permissionLog() {
-    return permissionLog.newestFirst(500);
+    return accounts.permissionLog();
   }
 }

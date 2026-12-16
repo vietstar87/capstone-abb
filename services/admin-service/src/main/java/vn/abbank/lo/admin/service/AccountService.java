@@ -225,4 +225,8 @@ public class AccountService {
     JsonNode v = n.get(field);
     return v == null || v.isNull() ? null : v.asText();
   }
+
+  public java.util.List<vn.abbank.lo.admin.dto.PermissionLogEntry> permissionLog() {
+    return permissionLog.newestFirst(500);
+  }
 }
