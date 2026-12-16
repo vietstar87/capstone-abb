@@ -19,18 +19,21 @@ consumer  ──┘        └──> (outbox) ─> Kafka (qua OutboxRelay của
 | `client` | Gọi đồng bộ sang service khác, có Resilience4j (loan, approval) | |
 | `channel` | Kênh thông báo giả lập (notification) | |
 
-Ba quy tắc (đích muốn đạt):
+Ba quy tắc:
 1. `controller` và `consumer` chỉ gọi `service`.
 2. Mọi thay đổi trạng thái đi qua `service`, trong một transaction.
 3. Ghi DB và ghi dòng `outbox_event` cùng transaction; không gọi Kafka trực tiếp.
 
-Service nhỏ có thể thiếu package: `customer` không có `consumer`/`model`; `scoring` không có `repository`.
+Service nhỏ có thể thiếu package: `customer` không có `consumer`/`model`; `scoring` không có `dto`.
 
-## Chỗ code chưa đạt quy tắc 1
+## Trạng thái
 
-Việc đổi tên package chưa tách lớp. 16 class vẫn gọi thẳng `JdbcClient`, `*Store` hoặc `*Repository`:
+Quy tắc 1 đã áp dụng cho cả 7 service: không controller hay consumer nào còn gọi thẳng `JdbcClient`, `*Store` hay `*Repository`. Ngoại lệ nhỏ: `CustomerController` import kiểu `CustomerRow` của repository để dựng response; nó vẫn chỉ gọi `CustomerService`.
 
-- Controller: admin (`AccountController`, `AdminLoanController`, `FailedEventController`), `InternalDecisionController`, `CustomerController`, `DisbursementController`, `InternalLoanController`, `NotificationController`, `InternalScoringController`.
-- Consumer/hook: admin (`DltConsumer`, `ReadModelConsumers`), approval (`ApprovalDeadLetterHook`, `ScoringResultsConsumer`), loan (`DisbursementsConsumer`), scoring (`LoanApplicationsConsumer`, `ScoringDeadLetterHook`).
+**Chưa tách hết SQL khỏi `service`:** các service giao dịch vẫn dùng `JdbcClient` trực tiếp, vì SQL ở đó gắn chặt với khoá và transaction (`FOR UPDATE`, advisory lock, ghi outbox cùng lúc):
+- loan: `SubmitLoanService`, `CancelLoanService`, `FailLoanService`, `LoanQueryService`, `LoanTransitions`
+- disbursement: `DisbursementService`, `CompensationService`
+- notification: `NotificationService`
+- admin: `AccountService`
 
-Hệ quả: một số truy vấn đọc và việc ghi bản ghi dead-letter nằm ở lớp web/Kafka. Chúng vẫn nằm trong transaction đúng và có test, nên hành vi không sai; chỉ cấu trúc chưa theo khuôn. Muốn sửa phải trích từng đoạn SQL ra `service`/`repository` ở từng service rồi chạy lại test.
+Quy ước hiện tại: *SQL đọc đơn giản và ghi bản ghi nằm ở `repository`; SQL cần khoá hoặc gộp nhiều câu lệnh trong một transaction được phép nằm trong `service`.* Việc chuyển nốt phần này sang `repository` chưa làm.
