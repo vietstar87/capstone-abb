@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import vn.abbank.lo.approval.model.QueueEntry;
 import vn.abbank.lo.approval.repository.ApprovalQueueRepository;
@@ -16,6 +17,7 @@ import vn.abbank.lo.common.outbox.OutboxWriter;
  * inbox dedup (done by the caller), queue row and ApprovalQueued outbox row share one transaction (BR-11).
  */
 @Service
+@RequiredArgsConstructor
 public class QueueIntakeService {
 
   private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(QueueIntakeService.class);
@@ -25,11 +27,6 @@ public class QueueIntakeService {
   private final ApprovalQueueRepository store;
   private final OutboxWriter outbox;
   private final ObjectMapper mapper = new ObjectMapper();
-
-  public QueueIntakeService(ApprovalQueueRepository store, OutboxWriter outbox) {
-    this.store = store;
-    this.outbox = outbox;
-  }
 
   public void enqueue(EventEnvelope event) {
     JsonNode p = event.payload();

@@ -3,6 +3,7 @@ package vn.abbank.lo.notification.consumer;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
@@ -18,6 +19,7 @@ import vn.abbank.lo.notification.service.NotificationService;
  * each can be stopped on its own; they share one group, and each subscribes to a different topic.
  */
 @Component
+@RequiredArgsConstructor
 public class NotificationConsumers {
 
   /** Inbox consumer name = consumer group id. */
@@ -28,11 +30,6 @@ public class NotificationConsumers {
 
   private final EnvelopeProcessor processor;
   private final NotificationService notifications;
-
-  public NotificationConsumers(EnvelopeProcessor processor, NotificationService notifications) {
-    this.processor = processor;
-    this.notifications = notifications;
-  }
 
   @KafkaListener(id = DECISIONS_LISTENER, topics = "approval-decisions", groupId = CONSUMER)
   public void onDecision(ConsumerRecord<String, String> record, Acknowledgment ack) {

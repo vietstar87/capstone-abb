@@ -6,10 +6,15 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /** Row of {@code disbursement_compensation}, written once per loan through {@code DisbursementCompensationRepository}. */
 @Entity
 @Table(name = "disbursement_compensation")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class DisbursementCompensation {
 
   @Id
@@ -22,9 +27,4 @@ public class DisbursementCompensation {
   @Column(nullable = false, length = 500, insertable = false, updatable = false)
   private String reason;
 
-  protected DisbursementCompensation() {}
-
-  public UUID getLoanId() { return loanId; }
-  public Instant getCompensatedAt() { return compensatedAt; }
-  public String getReason() { return reason; }
 }

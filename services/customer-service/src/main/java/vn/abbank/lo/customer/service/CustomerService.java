@@ -1,12 +1,11 @@
 package vn.abbank.lo.customer.service;
 
-import vn.abbank.lo.customer.repository.CustomerRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import java.util.Optional;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.HttpClientErrorException;
@@ -16,6 +15,7 @@ import vn.abbank.lo.common.keycloak.KeycloakAdminClient;
 import vn.abbank.lo.common.resilience.ResilienceConfig.ResilientCaller;
 import vn.abbank.lo.customer.dto.CustomerRow;
 import vn.abbank.lo.customer.model.Customer;
+import vn.abbank.lo.customer.repository.CustomerRepository;
 
 /**
  * Customer identity lives in Keycloak; this service keeps a just-in-time copy (data-model.md customer.id) and
@@ -23,21 +23,15 @@ import vn.abbank.lo.customer.model.Customer;
  * cannot answer, the answer is 503, never "eligible".
  */
 @Service
+@Slf4j
+@RequiredArgsConstructor
 public class CustomerService {
-
-  private static final Logger log = LoggerFactory.getLogger(CustomerService.class);
 
   public record Eligibility(boolean exists, boolean active, UUID customerId) {}
 
   private final KeycloakAdminClient keycloak;
   private final ResilientCaller caller;
   private final CustomerRepository repository;
-
-  public CustomerService(KeycloakAdminClient keycloak, ResilientCaller caller, CustomerRepository repository) {
-    this.keycloak = keycloak;
-    this.caller = caller;
-    this.repository = repository;
-  }
 
   /** Profile of the caller; creates/refreshes the local row. */
   public CustomerRow me(UUID sub) {

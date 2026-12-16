@@ -1,6 +1,7 @@
 package vn.abbank.lo.approval.consumer;
 
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
@@ -10,6 +11,7 @@ import vn.abbank.lo.common.kafka.EnvelopeProcessor;
 
 /** ScoringCompleted -> approval queue (see {@link QueueIntakeService}). */
 @Component
+@RequiredArgsConstructor
 public class ScoringResultsConsumer {
 
   /** Inbox consumer name; equals the consumer group so dead-letter replay finds the DEAD_LETTERED row. */
@@ -17,11 +19,6 @@ public class ScoringResultsConsumer {
 
   private final EnvelopeProcessor processor;
   private final QueueIntakeService intake;
-
-  public ScoringResultsConsumer(EnvelopeProcessor processor, QueueIntakeService intake) {
-    this.processor = processor;
-    this.intake = intake;
-  }
 
   @KafkaListener(id = "approval-scoring-results", topics = "scoring-results", groupId = CONSUMER)
   public void on(ConsumerRecord<String, String> record, Acknowledgment ack) {

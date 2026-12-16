@@ -2,6 +2,7 @@ package vn.abbank.lo.notification.controller;
 
 import java.util.List;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -11,17 +12,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import vn.abbank.lo.notification.model.NotificationView;
-import vn.abbank.lo.notification.service.NotificationQueryService;
 import vn.abbank.lo.notification.service.NotificationQueryService.NotificationList;
+import vn.abbank.lo.notification.service.NotificationQueryService;
 
 @RestController
+@RequiredArgsConstructor
 public class NotificationController {
 
   private final NotificationQueryService notifications;
-
-  public NotificationController(NotificationQueryService notifications) {
-    this.notifications = notifications;
-  }
 
   @GetMapping("/api/v1/notifications")
   @PreAuthorize("hasRole('CUSTOMER')")

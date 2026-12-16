@@ -6,6 +6,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /**
  * Row of {@code notification}. Inserted and marked read only through native statements in
@@ -13,6 +16,8 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "notification")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Notification {
 
   @Id
@@ -39,14 +44,4 @@ public class Notification {
   @Column(name = "read_at", insertable = false, updatable = false)
   private Instant readAt;
 
-  protected Notification() {}
-
-  public UUID getId() { return id; }
-  public UUID getCustomerId() { return customerId; }
-  public UUID getLoanId() { return loanId; }
-  public String getType() { return type; }
-  public String getContent() { return content; }
-  public boolean isSimulated() { return simulated; }
-  public Instant getCreatedAt() { return createdAt; }
-  public Instant getReadAt() { return readAt; }
 }

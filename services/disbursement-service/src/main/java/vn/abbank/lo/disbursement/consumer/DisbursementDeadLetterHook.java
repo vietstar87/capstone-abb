@@ -3,9 +3,9 @@ package vn.abbank.lo.disbursement.consumer;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.kafka.DeadLetterHook;
@@ -16,15 +16,11 @@ import vn.abbank.lo.disbursement.service.CompensationService;
  * (research B3b), so a disbursement that could not run never stays PROCESSING and the customer hears about it.
  */
 @Component
+@Slf4j
+@RequiredArgsConstructor
 public class DisbursementDeadLetterHook implements DeadLetterHook {
 
-  private static final Logger log = LoggerFactory.getLogger(DisbursementDeadLetterHook.class);
-
   private final CompensationService compensation;
-
-  public DisbursementDeadLetterHook(CompensationService compensation) {
-    this.compensation = compensation;
-  }
 
   @Override
   public void onDeadLetter(ConsumerRecord<String, String> record, Optional<EventEnvelope> envelope, Throwable error) {

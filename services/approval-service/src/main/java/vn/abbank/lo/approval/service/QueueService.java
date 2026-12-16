@@ -1,30 +1,26 @@
 package vn.abbank.lo.approval.service;
 
-import vn.abbank.lo.approval.repository.ApprovalQueueRepository;
-import vn.abbank.lo.approval.model.QueueEntry;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import vn.abbank.lo.approval.client.LoanStatusClient;
+import vn.abbank.lo.approval.model.QueueEntry;
+import vn.abbank.lo.approval.repository.ApprovalQueueRepository;
 
 /** Shared queue: QUEUED entries that Loan confirms as WAITING_APPROVAL; cancelled/failed ones become VOID. */
 @Service
+@RequiredArgsConstructor
 public class QueueService {
 
   private static final int BATCH = 100;
 
   private final ApprovalQueueRepository store;
   private final LoanStatusClient loans;
-
-  public QueueService(ApprovalQueueRepository store, LoanStatusClient loans) {
-    this.store = store;
-    this.loans = loans;
-  }
 
   public List<QueueEntry> queue() {
     List<QueueEntry> queued = store.queued();

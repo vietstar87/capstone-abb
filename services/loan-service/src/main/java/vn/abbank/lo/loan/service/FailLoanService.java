@@ -1,9 +1,9 @@
 package vn.abbank.lo.loan.service;
 
-
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -21,6 +21,7 @@ import vn.abbank.lo.loan.repository.LoanRepository;
  * {@code loan_event_rejection}. Runs in the caller's transaction (consumer or atomic dead-letter recoverer).
  */
 @Service
+@RequiredArgsConstructor
 public class FailLoanService {
 
   public static final String SCORING_FAILED = "SCORING_FAILED";
@@ -31,13 +32,6 @@ public class FailLoanService {
   private final LoanRepository loans;
   private final OutboxWriter outbox;
   private final EnvelopeCodec codec;
-
-  public FailLoanService(LoanTransitions transitions, LoanRepository loans, OutboxWriter outbox, EnvelopeCodec codec) {
-    this.transitions = transitions;
-    this.loans = loans;
-    this.outbox = outbox;
-    this.codec = codec;
-  }
 
   /** @return true when this call won and emitted LoanFailed. */
   @Transactional(propagation = Propagation.MANDATORY)

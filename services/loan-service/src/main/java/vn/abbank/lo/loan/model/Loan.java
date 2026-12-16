@@ -1,7 +1,5 @@
 package vn.abbank.lo.loan.model;
 
-import vn.abbank.lo.loan.repository.LoanRepository;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -11,13 +9,17 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.springframework.data.domain.Persistable;
+import vn.abbank.lo.loan.repository.LoanRepository;
 
 /** Loan row. Status is only ever changed by {@link LoanRepository#transition}, never by dirty checking. */
 @Entity
 @Table(name = "loan")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Loan implements Persistable<UUID> {
 
   @Id private UUID id;
@@ -34,8 +36,6 @@ public class Loan implements Persistable<UUID> {
   @Column(name = "closed_at", updatable = false) private Instant closedAt;
 
   @Transient private boolean isNew;
-
-  protected Loan() {}
 
   public static Loan pending(UUID id, UUID customerId, long amount, int termMonths, String purpose,
                              long declaredMonthlyIncome, String currency, Instant now) {

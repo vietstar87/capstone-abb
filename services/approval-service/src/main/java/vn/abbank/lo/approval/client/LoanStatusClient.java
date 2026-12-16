@@ -1,16 +1,15 @@
 package vn.abbank.lo.approval.client;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.github.resilience4j.bulkhead.Bulkhead;
+import io.github.resilience4j.bulkhead.BulkheadConfig;
+import io.github.resilience4j.bulkhead.BulkheadFullException;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import io.github.resilience4j.bulkhead.Bulkhead;
-import io.github.resilience4j.bulkhead.BulkheadConfig;
-import io.github.resilience4j.bulkhead.BulkheadFullException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -27,9 +26,9 @@ import vn.abbank.lo.common.security.ServiceTokenProvider;
  * every failure becomes {@code 503 DEPENDENCY_UNAVAILABLE}.
  */
 @Component
+@Slf4j
 public class LoanStatusClient {
 
-  private static final Logger log = LoggerFactory.getLogger(LoanStatusClient.class);
   private static final String BREAKER = "loan-status";
 
   private final RestClient http;

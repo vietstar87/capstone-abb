@@ -6,48 +6,61 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /** Admin read model row ({@code loan_overview}): one per loan, built only from consumed events. */
 @Entity
 @Table(name = "loan_overview")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class LoanOverview {
 
   @Id
   @Column(name = "loan_id")
+  @Getter
   private UUID loanId;
 
   @Column(name = "customer_id")
+  @Getter
   private UUID customerId;
 
+  @Getter
   private Long amount;
 
   @Column(name = "term_months")
+  @Getter
   private Integer termMonths;
 
   @Column(nullable = false)
+  @Getter
   private String status;
 
+  @Getter
   private Integer score;
 
+  @Getter
   private String band;
 
   @Column(name = "decided_by")
+  @Getter
   private String decidedBy;
 
   @Column(name = "failure_claim")
+  @Getter
   private String failureClaim;
 
   @Column(name = "last_event_id")
   private String lastEventId;
 
   @Column(name = "updated_at", nullable = false)
+  @Getter
   private Instant updatedAt;
 
   /** Set by the database default. */
   @Column(name = "created_at", insertable = false, updatable = false)
+  @Getter
   private Instant createdAt;
-
-  protected LoanOverview() {}
 
   /** Fills only the gaps (first value wins, like {@code COALESCE(column, incoming)}); status and claim are replaced. */
   public void absorb(
@@ -65,25 +78,4 @@ public class LoanOverview {
     this.updatedAt = now;
   }
 
-  public UUID getLoanId() { return loanId; }
-
-  public UUID getCustomerId() { return customerId; }
-
-  public Long getAmount() { return amount; }
-
-  public Integer getTermMonths() { return termMonths; }
-
-  public String getStatus() { return status; }
-
-  public Integer getScore() { return score; }
-
-  public String getBand() { return band; }
-
-  public String getDecidedBy() { return decidedBy; }
-
-  public String getFailureClaim() { return failureClaim; }
-
-  public Instant getCreatedAt() { return createdAt; }
-
-  public Instant getUpdatedAt() { return updatedAt; }
 }

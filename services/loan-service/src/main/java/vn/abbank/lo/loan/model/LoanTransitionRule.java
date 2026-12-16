@@ -6,12 +6,15 @@ import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.io.Serializable;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Immutable;
 
 /** One allowed move (from -> to) of the loan state machine; reference data owned by the migration. */
 @Entity
 @Immutable
 @Table(name = "loan_transition_rule")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class LoanTransitionRule {
 
   @Embeddable
@@ -19,8 +22,6 @@ public class LoanTransitionRule {
       implements Serializable {}
 
   @EmbeddedId private Id id;
-
-  protected LoanTransitionRule() {}
 
   public String fromStatus() { return id.fromStatus(); }
   public String toStatus() { return id.toStatus(); }

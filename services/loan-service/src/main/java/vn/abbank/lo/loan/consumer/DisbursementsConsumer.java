@@ -6,7 +6,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
-import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.kafka.EnvelopeProcessor;
 import vn.abbank.lo.loan.service.DisbursementTimelineService;
 

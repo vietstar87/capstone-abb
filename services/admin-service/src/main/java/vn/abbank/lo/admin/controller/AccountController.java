@@ -1,12 +1,8 @@
 package vn.abbank.lo.admin.controller;
 
-import vn.abbank.lo.admin.dto.AccountView;
-import vn.abbank.lo.admin.dto.CreateAccountRequest;
-import vn.abbank.lo.admin.dto.GrantRoleRequest;
-import vn.abbank.lo.admin.dto.PermissionLogEntry;
-
 import jakarta.validation.Valid;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,19 +15,20 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import vn.abbank.lo.admin.dto.AccountView;
+import vn.abbank.lo.admin.dto.CreateAccountRequest;
+import vn.abbank.lo.admin.dto.GrantRoleRequest;
+import vn.abbank.lo.admin.dto.PermissionLogEntry;
 import vn.abbank.lo.admin.service.AccountService;
 
 /** Account and role management plus the immutable permission log. No decision endpoint exists here (BR-06). */
 @RestController
 @RequestMapping("/api/v1/admin")
 @PreAuthorize("hasRole('ADMIN')")
+@RequiredArgsConstructor
 public class AccountController {
 
   private final AccountService accounts;
-
-  public AccountController(AccountService accounts) {
-    this.accounts = accounts;
-  }
 
   @PostMapping("/accounts")
   @ResponseStatus(HttpStatus.CREATED)

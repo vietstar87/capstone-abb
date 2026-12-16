@@ -5,28 +5,29 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import vn.abbank.lo.common.cache.CacheAsideSupport;
 import vn.abbank.lo.loan.model.LoanEventRejection;
+import vn.abbank.lo.loan.model.LoanStatus;
 import vn.abbank.lo.loan.model.LoanStatusHistory;
+import vn.abbank.lo.loan.model.TransitionRules;
 import vn.abbank.lo.loan.repository.LoanEventRejectionRepository;
 import vn.abbank.lo.loan.repository.LoanRepository;
 import vn.abbank.lo.loan.repository.LoanStatusHistoryRepository;
-import vn.abbank.lo.loan.model.LoanStatus;
-import vn.abbank.lo.loan.model.TransitionRules;
 
 /**
  * The only place a loan status changes: conditional update from the from-set in {@code loan_transition_rule},
  * history row, and cache eviction after commit. Callers must already be in a transaction.
  */
 @Component
+@Slf4j
+@RequiredArgsConstructor
 public class LoanTransitions {
 
-  private static final Logger log = LoggerFactory.getLogger(LoanTransitions.class);
   public static final String CACHE_PREFIX = "loan:";
 
   private final LoanRepository loans;
@@ -34,15 +35,6 @@ public class LoanTransitions {
   private final LoanStatusHistoryRepository history;
   private final LoanEventRejectionRepository rejections;
   private final CacheAsideSupport cache;
-
-  public LoanTransitions(LoanRepository loans, TransitionRules rules, LoanStatusHistoryRepository history,
-                         LoanEventRejectionRepository rejections, CacheAsideSupport cache) {
-    this.loans = loans;
-    this.rules = rules;
-    this.history = history;
-    this.rejections = rejections;
-    this.cache = cache;
-  }
 
   /** @return true when this call won the transition; false when 0 rows moved (lost / not applicable). */
   public boolean apply(UUID loanId, LoanStatus to, String cause, UUID eventId) {

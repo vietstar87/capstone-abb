@@ -1,13 +1,10 @@
 package vn.abbank.lo.loan.client;
 
-import vn.abbank.lo.loan.model.Loan;
-
 import io.github.resilience4j.bulkhead.Bulkhead;
 import io.github.resilience4j.bulkhead.BulkheadConfig;
 import java.time.Duration;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -17,15 +14,15 @@ import org.springframework.web.client.RestClient;
 import vn.abbank.lo.common.error.ApiException;
 import vn.abbank.lo.common.resilience.ResilienceConfig.ResilientCaller;
 import vn.abbank.lo.common.security.ServiceTokenProvider;
+import vn.abbank.lo.loan.model.Loan;
 
 /**
  * Loan to Customer eligibility call (D-1: the only other synchronous hop). Timeout 2s, retry, circuit breaker via
  * {@link ResilientCaller}, plus a bulkhead. Any failure is reported as 503; it never fabricates an answer.
  */
 @Component
+@Slf4j
 public class CustomerClient {
-
-  private static final Logger log = LoggerFactory.getLogger(CustomerClient.class);
 
   public record Eligibility(boolean exists, boolean active, UUID customerId) {}
 

@@ -3,8 +3,8 @@ package vn.abbank.lo.disbursement.service;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.abbank.lo.common.event.EnvelopeCodec;
@@ -19,9 +19,9 @@ import vn.abbank.lo.disbursement.repository.DisbursementRepository;
  * that wins {@code PROCESSING -> FAILED} (and the {@code ON CONFLICT DO NOTHING} insert) emits anything.
  */
 @Service
+@Slf4j
+@RequiredArgsConstructor
 public class CompensationService {
-
-  private static final Logger log = LoggerFactory.getLogger(CompensationService.class);
 
   public static final String TOPIC = "disbursements";
   static final String PRODUCER = "disbursement-service";
@@ -30,14 +30,6 @@ public class CompensationService {
   private final DisbursementCompensationRepository compensations;
   private final OutboxWriter outbox;
   private final EnvelopeCodec codec;
-
-  public CompensationService(DisbursementRepository disbursements, DisbursementCompensationRepository compensations,
-      OutboxWriter outbox, EnvelopeCodec codec) {
-    this.disbursements = disbursements;
-    this.compensations = compensations;
-    this.outbox = outbox;
-    this.codec = codec;
-  }
 
   /**
    * Ensures a disbursement row, fails and compensates it.

@@ -8,12 +8,17 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Generated;
 import org.hibernate.generator.EventType;
 
 /** Append-only row of {@code replay_log}. */
 @Entity
 @Table(name = "replay_log")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ReplayLog {
 
   @Id
@@ -40,8 +45,6 @@ public class ReplayLog {
   @Column(insertable = false, updatable = false)
   private Instant at;
 
-  protected ReplayLog() {}
-
   public ReplayLog(String actor, long failedEventId, UUID loanId, String result, String reason) {
     this.actor = actor;
     this.failedEventId = failedEventId;
@@ -50,17 +53,4 @@ public class ReplayLog {
     this.reason = reason;
   }
 
-  public Long getId() { return id; }
-
-  public String getActor() { return actor; }
-
-  public long getFailedEventId() { return failedEventId; }
-
-  public UUID getLoanId() { return loanId; }
-
-  public String getResult() { return result; }
-
-  public String getReason() { return reason; }
-
-  public Instant getAt() { return at; }
 }

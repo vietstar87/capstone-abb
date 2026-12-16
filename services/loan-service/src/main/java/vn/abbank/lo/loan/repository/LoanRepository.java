@@ -1,7 +1,5 @@
 package vn.abbank.lo.loan.repository;
 
-import vn.abbank.lo.loan.model.Loan;
-
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -9,6 +7,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import vn.abbank.lo.loan.model.Loan;
 
 public interface LoanRepository extends JpaRepository<Loan, UUID> {
 

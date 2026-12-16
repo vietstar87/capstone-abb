@@ -1,9 +1,9 @@
 package vn.abbank.lo.scoring.consumer;
 
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
@@ -16,6 +16,8 @@ import vn.abbank.lo.scoring.service.ScoringService;
  * topic) are acknowledged without effect (DEBUG log); a cancelled or failed loan is never scored.
  */
 @Component
+@Slf4j
+@RequiredArgsConstructor
 public class LoanApplicationsConsumer {
 
   /**
@@ -27,17 +29,9 @@ public class LoanApplicationsConsumer {
   static final String TOPIC_IN = "loan-applications";
   /** Known events on the topic that Scoring deliberately ignores. */
   static final Set<String> IGNORED = Set.of("LoanCancelled", "LoanFailed");
-  private static final Logger log = LoggerFactory.getLogger(LoanApplicationsConsumer.class);
-
   private final EnvelopeProcessor processor;
   private final ScoringService scoring;
   private final EnvelopeCodec codec;
-
-  public LoanApplicationsConsumer(EnvelopeProcessor processor, ScoringService scoring, EnvelopeCodec codec) {
-    this.processor = processor;
-    this.scoring = scoring;
-    this.codec = codec;
-  }
 
   @KafkaListener(id = LISTENER_ID, topics = TOPIC_IN)
   public void onMessage(ConsumerRecord<String, String> record, Acknowledgment ack) {

@@ -6,6 +6,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /**
  * Row of {@code disbursement}. Inserted and transitioned only through native statements in
@@ -13,6 +16,8 @@ import java.util.UUID;
  */
 @Entity
 @Table(name = "disbursement")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Disbursement {
 
   @Id
@@ -42,15 +47,4 @@ public class Disbursement {
   @Column(name = "updated_at", nullable = false, insertable = false, updatable = false)
   private Instant updatedAt;
 
-  protected Disbursement() {}
-
-  public UUID getId() { return id; }
-  public UUID getLoanId() { return loanId; }
-  public UUID getCustomerId() { return customerId; }
-  public long getAmount() { return amount; }
-  public String getStatus() { return status; }
-  public String getFailureReason() { return failureReason; }
-  public boolean isSimulated() { return simulated; }
-  public Instant getCreatedAt() { return createdAt; }
-  public Instant getUpdatedAt() { return updatedAt; }
 }

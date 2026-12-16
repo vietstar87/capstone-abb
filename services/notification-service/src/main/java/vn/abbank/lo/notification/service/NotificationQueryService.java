@@ -2,25 +2,23 @@ package vn.abbank.lo.notification.service;
 
 import java.util.List;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.abbank.lo.common.error.ApiException;
-import vn.abbank.lo.notification.model.NotificationView;
 import vn.abbank.lo.notification.model.Notification;
+import vn.abbank.lo.notification.model.NotificationView;
 import vn.abbank.lo.notification.repository.NotificationRepository;
 
 /** Customers read their own notifications (BR-08); the by-loan list serves BR-11 verification. */
 @Service
+@RequiredArgsConstructor
 public class NotificationQueryService {
 
   public record NotificationList(long unreadCount, List<NotificationView> items) {}
 
   private final NotificationRepository repo;
-
-  public NotificationQueryService(NotificationRepository repo) {
-    this.repo = repo;
-  }
 
   @Transactional(readOnly = true)
   public NotificationList mine(UUID customerId) {

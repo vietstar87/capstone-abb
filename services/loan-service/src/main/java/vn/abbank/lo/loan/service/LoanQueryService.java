@@ -3,6 +3,7 @@ package vn.abbank.lo.loan.service;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import vn.abbank.lo.common.cache.CacheAsideSupport;
 import vn.abbank.lo.loan.dto.LoanView;
@@ -13,20 +14,13 @@ import vn.abbank.lo.loan.repository.TimelineNoteRepository;
 
 /** Read side. Detail is cache-aside in Redis; the database stays the source of truth. */
 @Service
+@RequiredArgsConstructor
 public class LoanQueryService {
 
   private final LoanRepository loans;
   private final LoanStatusHistoryRepository historyRows;
   private final TimelineNoteRepository timelineNotes;
   private final CacheAsideSupport cache;
-
-  public LoanQueryService(LoanRepository loans, LoanStatusHistoryRepository historyRows,
-                          TimelineNoteRepository timelineNotes, CacheAsideSupport cache) {
-    this.loans = loans;
-    this.historyRows = historyRows;
-    this.timelineNotes = timelineNotes;
-    this.cache = cache;
-  }
 
   public Optional<LoanView> detail(UUID id) {
     return Optional.ofNullable(cache.getOrLoad(LoanTransitions.CACHE_PREFIX + id, LoanView.class,

@@ -4,8 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Service;
@@ -21,9 +20,8 @@ import vn.abbank.lo.disbursement.repository.DisbursementRepository;
  * demo); without the profile every approved loan succeeds.
  */
 @Service
+@Slf4j
 public class DisbursementService {
-
-  private static final Logger log = LoggerFactory.getLogger(DisbursementService.class);
 
   private final DisbursementRepository disbursements;
   private final OutboxWriter outbox;

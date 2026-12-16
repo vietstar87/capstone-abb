@@ -4,8 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Service;
@@ -21,11 +20,10 @@ import vn.abbank.lo.scoring.repository.ScoringFailureRepository;
  * {@code UNIQUE(loan_id)} on the assessment.
  */
 @Service
+@Slf4j
 public class ScoringService {
 
   static final String TOPIC_OUT = "scoring-results";
-  private static final Logger log = LoggerFactory.getLogger(ScoringService.class);
-
   private final CreditAssessmentRepository assessments;
   private final ScoringFailureRepository failures;
   private final OutboxWriter outbox;

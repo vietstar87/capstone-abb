@@ -1,6 +1,7 @@
 package vn.abbank.lo.admin.consumer;
 
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
@@ -13,6 +14,7 @@ import vn.abbank.lo.common.kafka.EnvelopeProcessor;
  * Disbursement events and ApprovalQueued carry no loan status, so they are acknowledged and skipped.
  */
 @Component
+@RequiredArgsConstructor
 public class ReadModelConsumers {
 
   /** Inbox consumer name; equals the consumer group so a replay of a DEAD_LETTERED row is accepted. */
@@ -20,11 +22,6 @@ public class ReadModelConsumers {
 
   private final EnvelopeProcessor processor;
   private final LoanOverviewService overview;
-
-  public ReadModelConsumers(EnvelopeProcessor processor, LoanOverviewService overview) {
-    this.processor = processor;
-    this.overview = overview;
-  }
 
   @KafkaListener(id = "admin-loan-applications", topics = "loan-applications", groupId = CONSUMER)
   public void onLoanApplications(ConsumerRecord<String, String> record, Acknowledgment ack) {

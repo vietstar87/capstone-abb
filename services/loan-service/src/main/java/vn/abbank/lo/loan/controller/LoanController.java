@@ -1,10 +1,8 @@
 package vn.abbank.lo.loan.controller;
 
-import vn.abbank.lo.loan.dto.SubmitLoanRequest;
-import vn.abbank.lo.loan.dto.LoanView;
-
 import java.util.List;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,23 +15,20 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import vn.abbank.lo.common.error.ApiException;
+import vn.abbank.lo.loan.dto.LoanView;
+import vn.abbank.lo.loan.dto.SubmitLoanRequest;
 import vn.abbank.lo.loan.service.CancelLoanService;
 import vn.abbank.lo.loan.service.LoanQueryService;
 import vn.abbank.lo.loan.service.SubmitLoanService;
 
 @RestController
 @PreAuthorize("hasRole('CUSTOMER')")
+@RequiredArgsConstructor
 public class LoanController {
 
   private final SubmitLoanService submit;
   private final LoanQueryService queries;
   private final CancelLoanService cancel;
-
-  public LoanController(SubmitLoanService submit, LoanQueryService queries, CancelLoanService cancel) {
-    this.submit = submit;
-    this.queries = queries;
-    this.cancel = cancel;
-  }
 
   @PostMapping("/api/v1/loans")
   public ResponseEntity<LoanView> submit(

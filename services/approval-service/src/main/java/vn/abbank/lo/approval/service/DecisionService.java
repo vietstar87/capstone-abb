@@ -1,12 +1,5 @@
 package vn.abbank.lo.approval.service;
 
-import vn.abbank.lo.approval.dto.DecisionRequest;
-import vn.abbank.lo.approval.model.ApprovalDecision;
-import vn.abbank.lo.approval.repository.ApprovalDecisionRepository;
-import vn.abbank.lo.approval.repository.ApprovalQueueRepository;
-import vn.abbank.lo.approval.model.Decision;
-import vn.abbank.lo.approval.model.QueueEntry;
-
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
@@ -16,8 +9,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -25,8 +17,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.client.HttpClientErrorException;
-import vn.abbank.lo.approval.dto.DecisionRequest.Outcome;
 import vn.abbank.lo.approval.client.LoanStatusClient;
+import vn.abbank.lo.approval.dto.DecisionRequest.Outcome;
+import vn.abbank.lo.approval.dto.DecisionRequest;
+import vn.abbank.lo.approval.model.ApprovalDecision;
+import vn.abbank.lo.approval.model.Decision;
+import vn.abbank.lo.approval.model.QueueEntry;
+import vn.abbank.lo.approval.repository.ApprovalDecisionRepository;
+import vn.abbank.lo.approval.repository.ApprovalQueueRepository;
 import vn.abbank.lo.common.error.ApiException;
 import vn.abbank.lo.common.error.ErrorEnvelope.FieldError;
 import vn.abbank.lo.common.event.EventEnvelope;
@@ -40,9 +38,9 @@ import vn.abbank.lo.common.security.SecurityConfig;
  * call must not hold a database transaction open.
  */
 @Service
+@Slf4j
 public class DecisionService {
 
-  private static final Logger log = LoggerFactory.getLogger(DecisionService.class);
   private static final String OFFICER = "OFFICER";
   private static final String ADMIN = "ADMIN";
 

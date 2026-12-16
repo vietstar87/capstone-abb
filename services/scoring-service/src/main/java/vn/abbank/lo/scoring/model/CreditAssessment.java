@@ -6,6 +6,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -14,6 +17,8 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Immutable
 @Table(name = "credit_assessment")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class CreditAssessment {
 
   @Id
@@ -41,14 +46,4 @@ public class CreditAssessment {
   @Column(name = "assessed_at", nullable = false, updatable = false)
   private Instant assessedAt;
 
-  protected CreditAssessment() {}
-
-  public UUID getId() { return id; }
-  public UUID getLoanId() { return loanId; }
-  public UUID getCustomerId() { return customerId; }
-  public int getScore() { return score; }
-  public String getBand() { return band; }
-  public int getRulesetVersion() { return rulesetVersion; }
-  public String getInputSnapshot() { return inputSnapshot; }
-  public Instant getAssessedAt() { return assessedAt; }
 }

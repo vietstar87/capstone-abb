@@ -4,19 +4,17 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import vn.abbank.lo.loan.repository.LoanTransitionRuleRepository;
 
 /** From-sets per target status, read once from {@code loan_transition_rule} (the single source of the rules). */
 @Component
+@RequiredArgsConstructor
 public class TransitionRules {
 
   private final LoanTransitionRuleRepository repository;
   private volatile Map<LoanStatus, List<String>> fromByTo;
-
-  public TransitionRules(LoanTransitionRuleRepository repository) {
-    this.repository = repository;
-  }
 
   public List<String> fromSet(LoanStatus to) {
     Map<LoanStatus, List<String>> m = fromByTo;

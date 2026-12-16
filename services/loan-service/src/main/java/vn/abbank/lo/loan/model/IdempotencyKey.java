@@ -11,6 +11,8 @@ import jakarta.persistence.Transient;
 import java.io.Serializable;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.springframework.data.domain.Persistable;
@@ -21,6 +23,7 @@ import org.springframework.data.domain.Persistable;
  */
 @Entity
 @Table(name = "idempotency_key")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class IdempotencyKey implements Persistable<IdempotencyKey.Id> {
 
   @Embeddable
@@ -34,8 +37,6 @@ public class IdempotencyKey implements Persistable<IdempotencyKey.Id> {
   @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt;
 
   @Transient private boolean isNew;
-
-  protected IdempotencyKey() {}
 
   public IdempotencyKey(UUID customerId, String key, String requestHash, UUID loanId, Instant createdAt) {
     this.id = new Id(customerId, key);

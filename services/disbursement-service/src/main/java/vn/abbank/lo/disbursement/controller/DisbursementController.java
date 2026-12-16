@@ -1,6 +1,7 @@
 package vn.abbank.lo.disbursement.controller;
 
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -12,13 +13,10 @@ import vn.abbank.lo.disbursement.model.DisbursementView;
 import vn.abbank.lo.disbursement.service.DisbursementQueryService;
 
 @RestController
+@RequiredArgsConstructor
 public class DisbursementController {
 
   private final DisbursementQueryService disbursements;
-
-  public DisbursementController(DisbursementQueryService disbursements) {
-    this.disbursements = disbursements;
-  }
 
   @GetMapping("/api/v1/disbursements")
   @PreAuthorize("hasRole('CUSTOMER')")

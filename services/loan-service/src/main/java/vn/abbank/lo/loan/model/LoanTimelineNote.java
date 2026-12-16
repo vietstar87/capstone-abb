@@ -8,10 +8,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 
 /** Informational note on the loan timeline (e.g. a Disbursement* event); never a status change. */
 @Entity
 @Table(name = "loan_timeline_note")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class LoanTimelineNote {
 
   @Id
@@ -21,8 +24,6 @@ public class LoanTimelineNote {
   @Column(nullable = false, updatable = false) private String kind;
   /** Set by the database default. */
   @Column(name = "occurred_at", insertable = false, updatable = false) private Instant occurredAt;
-
-  protected LoanTimelineNote() {}
 
   public LoanTimelineNote(UUID loanId, String kind) {
     this.loanId = loanId;

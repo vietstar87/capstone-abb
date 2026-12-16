@@ -4,10 +4,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -29,11 +28,10 @@ import vn.abbank.lo.common.keycloak.KeycloakAdminClient;
  * computed inside the transaction and the {@code 409} is raised only after the log row has committed.
  */
 @Service
+@Slf4j
 public class AccountService {
 
   public static final Set<String> ROLES = Set.of("CUSTOMER", "OFFICER", "ADMIN");
-
-  private static final Logger log = LoggerFactory.getLogger(AccountService.class);
 
   private final KeycloakAdminClient keycloak;
   private final RealmRoleMappings roleMappings;

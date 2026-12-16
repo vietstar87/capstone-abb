@@ -2,6 +2,7 @@ package vn.abbank.lo.loan.service;
 
 import java.util.List;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import vn.abbank.lo.common.error.ApiException;
@@ -10,6 +11,7 @@ import vn.abbank.lo.loan.repository.LoanRepository;
 
 /** Approval -> Loan status check (D-1). */
 @Service
+@RequiredArgsConstructor
 public class LoanStatusService {
 
   public record LoanStatusItem(UUID loanId, String status) {}
@@ -17,10 +19,6 @@ public class LoanStatusService {
   static final int MAX_IDS = 1000;
 
   private final LoanRepository loans;
-
-  public LoanStatusService(LoanRepository loans) {
-    this.loans = loans;
-  }
 
   /** Unknown ids are simply absent from the answer. */
   public List<LoanStatusItem> statuses(List<UUID> ids) {

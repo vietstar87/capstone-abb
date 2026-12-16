@@ -1,6 +1,7 @@
 package vn.abbank.lo.customer.controller;
 
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -10,10 +11,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import vn.abbank.lo.common.error.ApiException;
 import vn.abbank.lo.customer.dto.CustomerRow;
-import vn.abbank.lo.customer.service.CustomerService;
 import vn.abbank.lo.customer.service.CustomerService.Eligibility;
+import vn.abbank.lo.customer.service.CustomerService;
 
 @RestController
+@RequiredArgsConstructor
 public class CustomerController {
 
   public record CustomerProfile(UUID id, String fullName, String email, String phone, boolean active) {
@@ -23,10 +25,6 @@ public class CustomerController {
   }
 
   private final CustomerService service;
-
-  public CustomerController(CustomerService service) {
-    this.service = service;
-  }
 
   @GetMapping("/api/v1/customers/me")
   @PreAuthorize("hasRole('CUSTOMER')")

@@ -1,6 +1,7 @@
 package vn.abbank.lo.admin.controller;
 
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -13,13 +14,10 @@ import vn.abbank.lo.admin.service.LoanOverviewService;
 @RestController
 @RequestMapping("/api/v1/admin/loans")
 @PreAuthorize("hasRole('ADMIN')")
+@RequiredArgsConstructor
 public class AdminLoanController {
 
   private final LoanOverviewService overview;
-
-  public AdminLoanController(LoanOverviewService overview) {
-    this.overview = overview;
-  }
 
   @GetMapping
   public List<LoanOverviewView> list(

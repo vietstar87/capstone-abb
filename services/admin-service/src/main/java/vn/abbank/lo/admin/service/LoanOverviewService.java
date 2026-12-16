@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ import vn.abbank.lo.common.event.EventEnvelope;
  * {@code failure_claim} (D-2). There is deliberately no operation that decides a loan (BR-06).
  */
 @Service
+@RequiredArgsConstructor
 public class LoanOverviewService {
 
   private static final Set<String> STATUSES =
@@ -36,10 +38,6 @@ public class LoanOverviewService {
       Integer score, String band, String decidedBy, String failureClaim) {}
 
   private final LoanOverviewRepository repository;
-
-  public LoanOverviewService(LoanOverviewRepository repository) {
-    this.repository = repository;
-  }
 
   public List<LoanOverviewView> list(String status, int limit) {
     if (status != null && !STATUSES.contains(status)) {

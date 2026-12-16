@@ -7,9 +7,9 @@ import java.time.Instant;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import vn.abbank.lo.approval.repository.ApprovalQueueRepository;
 import vn.abbank.lo.common.event.EventEnvelope;
@@ -24,9 +24,10 @@ import vn.abbank.lo.common.outbox.OutboxWriter;
  * never becomes ENQUEUE_FAILED, and a repeated dead-letter never repeats the event.
  */
 @Service
+@Slf4j
+@RequiredArgsConstructor
 public class EnqueueFailureService {
 
-  private static final Logger log = LoggerFactory.getLogger(EnqueueFailureService.class);
   /** 1 delivery + 4 retries (research A2). */
   private static final int ATTEMPTS = 5;
   private static final int PURPOSE_MAX = 500;
@@ -35,11 +36,6 @@ public class EnqueueFailureService {
   private final ApprovalQueueRepository store;
   private final OutboxWriter outbox;
   private final ObjectMapper mapper = new ObjectMapper();
-
-  public EnqueueFailureService(ApprovalQueueRepository store, OutboxWriter outbox) {
-    this.store = store;
-    this.outbox = outbox;
-  }
 
   public void record(ConsumerRecord<String, String> record, Optional<EventEnvelope> envelope, Throwable error) {
     if (!"scoring-results".equals(record.topic())) {

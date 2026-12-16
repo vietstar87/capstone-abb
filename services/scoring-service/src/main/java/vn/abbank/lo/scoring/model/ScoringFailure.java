@@ -6,12 +6,17 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Immutable;
 
 /** Rows are inserted through the repository's native ON CONFLICT DO NOTHING; {@code failed_at} defaults to now(). */
 @Entity
 @Immutable
 @Table(name = "scoring_failure")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ScoringFailure {
 
   @Id
@@ -24,9 +29,4 @@ public class ScoringFailure {
   @Column(name = "failed_at", insertable = false, updatable = false)
   private Instant failedAt;
 
-  protected ScoringFailure() {}
-
-  public UUID getLoanId() { return loanId; }
-  public String getReason() { return reason; }
-  public Instant getFailedAt() { return failedAt; }
 }

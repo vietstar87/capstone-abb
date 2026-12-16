@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import vn.abbank.lo.scoring.repository.ScoringFailureRepository;
  * {@code ScoringFailed}, emitted at most once. A loan that already has an assessment is never marked failed.
  */
 @Service
+@RequiredArgsConstructor
 public class ScoringFailureService {
 
   /** 1 attempt + 4 retries (research A2). */
@@ -30,13 +32,6 @@ public class ScoringFailureService {
   private final ScoringFailureRepository failures;
   private final OutboxWriter outbox;
   private final EnvelopeCodec codec;
-
-  public ScoringFailureService(CreditAssessmentRepository assessments, ScoringFailureRepository failures, OutboxWriter outbox, EnvelopeCodec codec) {
-    this.assessments = assessments;
-    this.failures = failures;
-    this.outbox = outbox;
-    this.codec = codec;
-  }
 
   public void record(ConsumerRecord<String, String> record, Optional<EventEnvelope> envelope, Throwable error) {
     if (!"loan-applications".equals(record.topic())) {

@@ -2,6 +2,7 @@ package vn.abbank.lo.notification.consumer;
 
 import java.util.Set;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
@@ -16,17 +17,13 @@ import vn.abbank.lo.notification.service.NotificationService;
  * into one {@code LOAN_FAILED} notification per loan. Every other event type on that topic is skipped.
  */
 @Component
+@RequiredArgsConstructor
 public class LoanFailedConsumer {
 
   public static final String LISTENER_ID = "notification-loan-applications";
 
   private final EnvelopeProcessor processor;
   private final NotificationService notifications;
-
-  public LoanFailedConsumer(EnvelopeProcessor processor, NotificationService notifications) {
-    this.processor = processor;
-    this.notifications = notifications;
-  }
 
   @KafkaListener(id = LISTENER_ID, topics = "loan-applications", groupId = NotificationConsumers.CONSUMER)
   public void on(ConsumerRecord<String, String> record, Acknowledgment ack) {

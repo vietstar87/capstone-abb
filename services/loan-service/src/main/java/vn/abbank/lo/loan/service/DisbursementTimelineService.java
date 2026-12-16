@@ -1,5 +1,6 @@
 package vn.abbank.lo.loan.service;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.loan.model.LoanTimelineNote;
@@ -11,18 +12,12 @@ import vn.abbank.lo.loan.repository.TimelineNoteRepository;
  * downstream result shown on the timeline, not a loan state. Runs inside the consumer's transaction.
  */
 @Service
+@RequiredArgsConstructor
 public class DisbursementTimelineService {
 
   private final LoanRepository loans;
   private final TimelineNoteRepository notes;
   private final LoanTransitions transitions;
-
-  public DisbursementTimelineService(LoanRepository loans, TimelineNoteRepository notes,
-                                     LoanTransitions transitions) {
-    this.loans = loans;
-    this.notes = notes;
-    this.transitions = transitions;
-  }
 
   public void record(EventEnvelope e) {
     if (!loans.existsById(e.aggregateId())) {

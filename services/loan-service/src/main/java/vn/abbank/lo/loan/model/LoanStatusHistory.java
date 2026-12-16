@@ -8,10 +8,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 
 /** Append-only audit row of one loan status change ({@code loan_status_history}). */
 @Entity
 @Table(name = "loan_status_history")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class LoanStatusHistory {
 
   @Id
@@ -23,8 +26,6 @@ public class LoanStatusHistory {
   @Column(nullable = false, updatable = false) private String cause;
   @Column(name = "event_id", updatable = false) private UUID eventId;
   @Column(name = "occurred_at", nullable = false, updatable = false) private Instant occurredAt;
-
-  protected LoanStatusHistory() {}
 
   public LoanStatusHistory(UUID loanId, String fromStatus, String toStatus, String cause, UUID eventId,
                            Instant occurredAt) {

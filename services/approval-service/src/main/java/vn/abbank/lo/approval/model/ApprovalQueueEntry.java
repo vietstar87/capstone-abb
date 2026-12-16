@@ -6,10 +6,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 
 /** Row of {@code approval_queue_entry}. Rows are created by native inserts and moved only by conditional UPDATEs. */
 @Entity
 @Table(name = "approval_queue_entry")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ApprovalQueueEntry {
 
   @Id
@@ -46,5 +49,4 @@ public class ApprovalQueueEntry {
   @Column(name = "trace_id", updatable = false, length = 64)
   private String traceId;
 
-  protected ApprovalQueueEntry() {}
 }

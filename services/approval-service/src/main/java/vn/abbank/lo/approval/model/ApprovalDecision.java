@@ -9,11 +9,14 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import org.springframework.data.domain.Persistable;
 
 /** Row of {@code approval_decision}; immutable (BR-05, enforced by a DB trigger too). The loan id is assigned, never generated. */
 @Entity
 @Table(name = "approval_decision")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ApprovalDecision implements Persistable<UUID> {
 
   @Id
@@ -37,8 +40,6 @@ public class ApprovalDecision implements Persistable<UUID> {
 
   @Transient
   private boolean isNew = true;
-
-  protected ApprovalDecision() {}
 
   public ApprovalDecision(UUID loanId, String outcome, UUID decidedBy, Instant decidedAt, String reasonCode, String note) {
     this.loanId = loanId;

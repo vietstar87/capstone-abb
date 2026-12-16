@@ -7,10 +7,15 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 /** Append-only row of {@code permission_change_log}: never updatable (the database refuses UPDATE/DELETE too). */
 @Entity
 @Table(name = "permission_change_log")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class PermissionChangeLog {
 
   @Id
@@ -39,8 +44,6 @@ public class PermissionChangeLog {
   @Column(insertable = false, updatable = false)
   private Instant at;
 
-  protected PermissionChangeLog() {}
-
   public PermissionChangeLog(
       String actor, String targetSubject, String action, String role, String result, String reason) {
     this.actor = actor;
@@ -51,19 +54,4 @@ public class PermissionChangeLog {
     this.reason = reason;
   }
 
-  public Long getId() { return id; }
-
-  public String getActor() { return actor; }
-
-  public String getTargetSubject() { return targetSubject; }
-
-  public String getAction() { return action; }
-
-  public String getRole() { return role; }
-
-  public String getResult() { return result; }
-
-  public String getReason() { return reason; }
-
-  public Instant getAt() { return at; }
 }

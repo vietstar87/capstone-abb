@@ -8,8 +8,8 @@ import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.kafka.EnvelopeProcessor;
-import vn.abbank.lo.loan.service.LoanTransitions;
 import vn.abbank.lo.loan.model.LoanStatus;
+import vn.abbank.lo.loan.service.LoanTransitions;
 
 /** Applies ApprovalApproved/ApprovalRejected: WAITING_APPROVAL to APPROVED|REJECTED. ApprovalEnqueueFailed is delegated to {@link FailureSignalsConsumer}; a decision itself never makes FAILED. */
 @Component

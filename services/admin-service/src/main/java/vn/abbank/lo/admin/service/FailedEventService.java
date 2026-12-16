@@ -11,16 +11,15 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.abbank.lo.admin.dto.FailedEventView;
 import vn.abbank.lo.admin.dto.ReplayLogEntry;
-import vn.abbank.lo.admin.model.FailedEvent;
 import vn.abbank.lo.admin.model.ReplayLog;
 import vn.abbank.lo.admin.repository.FailedEventRepository;
 import vn.abbank.lo.admin.repository.ReplayLogRepository;
@@ -31,9 +30,9 @@ import vn.abbank.lo.admin.repository.ReplayLogRepository;
  * for replay).
  */
 @Service
+@Slf4j
+@RequiredArgsConstructor
 public class FailedEventService {
-
-  private static final Logger log = LoggerFactory.getLogger(FailedEventService.class);
 
   /** What a replay needs: the original bytes, key and headers, plus who dead-lettered it. */
   public record Replayable(
@@ -43,12 +42,6 @@ public class FailedEventService {
   private final FailedEventRepository failedEvents;
   private final ReplayLogRepository replayLog;
   private final ObjectMapper mapper;
-
-  public FailedEventService(FailedEventRepository failedEvents, ReplayLogRepository replayLog, ObjectMapper mapper) {
-    this.failedEvents = failedEvents;
-    this.replayLog = replayLog;
-    this.mapper = mapper;
-  }
 
   public List<FailedEventView> newestFirst() {
     return failedEvents.findAllByOrderByIdDesc(PageRequest.of(0, 500)).stream()

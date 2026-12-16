@@ -8,10 +8,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 
 /** Explicit record of an event that lost a transition (BR-13); never a silent drop. */
 @Entity
 @Table(name = "loan_event_rejection")
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class LoanEventRejection {
 
   @Id
@@ -23,8 +26,6 @@ public class LoanEventRejection {
   @Column(nullable = false, updatable = false) private String reason;
   /** Set by the database default. */
   @Column(name = "rejected_at", insertable = false, updatable = false) private Instant rejectedAt;
-
-  protected LoanEventRejection() {}
 
   public LoanEventRejection(UUID loanId, UUID eventId, String eventType, String reason) {
     this.loanId = loanId;
