@@ -1,4 +1,4 @@
-package vn.abbank.lo.notification.app;
+package vn.abbank.lo.notification.service;
 
 import java.util.Map;
 

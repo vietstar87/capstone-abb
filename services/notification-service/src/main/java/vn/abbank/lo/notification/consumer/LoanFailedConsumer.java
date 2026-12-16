@@ -1,4 +1,4 @@
-package vn.abbank.lo.notification.messaging;
+package vn.abbank.lo.notification.consumer;
 
 import java.util.Set;
 import java.util.UUID;
@@ -8,8 +8,8 @@ import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.kafka.EnvelopeProcessor;
-import vn.abbank.lo.notification.app.Messages;
-import vn.abbank.lo.notification.app.NotificationService;
+import vn.abbank.lo.notification.service.Messages;
+import vn.abbank.lo.notification.service.NotificationService;
 
 /**
  * D-2 exception to the exam table: Notification also reads {@code loan-applications}, only to turn {@code LoanFailed}

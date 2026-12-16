@@ -1,4 +1,4 @@
-package vn.abbank.lo.notification.messaging;
+package vn.abbank.lo.notification.consumer;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Set;
@@ -9,8 +9,8 @@ import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.kafka.EnvelopeProcessor;
-import vn.abbank.lo.notification.app.Messages;
-import vn.abbank.lo.notification.app.NotificationService;
+import vn.abbank.lo.notification.service.Messages;
+import vn.abbank.lo.notification.service.NotificationService;
 
 /**
  * Notification reacts to decisions (approval-decisions) and disbursement outcomes (disbursements). The inbox

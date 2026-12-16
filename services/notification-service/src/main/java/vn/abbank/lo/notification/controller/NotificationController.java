@@ -1,4 +1,4 @@
-package vn.abbank.lo.notification.api;
+package vn.abbank.lo.notification.controller;
 
 import java.time.Instant;
 import java.time.OffsetDateTime;
