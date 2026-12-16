@@ -1,4 +1,4 @@
-package vn.abbank.lo.scoring.messaging;
+package vn.abbank.lo.scoring.consumer;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -18,7 +18,7 @@ import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.kafka.EnvelopeProcessor;
 import vn.abbank.lo.common.outbox.OutboxWriter;
-import vn.abbank.lo.scoring.domain.ScoringRules;
+import vn.abbank.lo.scoring.service.ScoringRules;
 
 /**
  * Reacts to {@code LoanSubmitted} only. {@code LoanCancelled} and {@code LoanFailed} (and any other type on the

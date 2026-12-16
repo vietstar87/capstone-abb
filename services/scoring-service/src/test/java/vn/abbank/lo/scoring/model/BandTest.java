@@ -1,4 +1,6 @@
-package vn.abbank.lo.scoring.domain;
+package vn.abbank.lo.scoring.model;
+
+import vn.abbank.lo.scoring.model.Band;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

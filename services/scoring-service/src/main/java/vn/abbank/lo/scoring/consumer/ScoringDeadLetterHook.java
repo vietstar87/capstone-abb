@@ -1,4 +1,4 @@
-package vn.abbank.lo.scoring.messaging;
+package vn.abbank.lo.scoring.consumer;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.time.Instant;

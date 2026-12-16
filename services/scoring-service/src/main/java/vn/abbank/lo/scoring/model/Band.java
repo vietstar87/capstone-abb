@@ -1,4 +1,4 @@
-package vn.abbank.lo.scoring.domain;
+package vn.abbank.lo.scoring.model;
 
 /** Score bands (research A1, BR-17): >=700 ELIGIBLE, 500..699 MANUAL_REVIEW, <500 NOT_ELIGIBLE. */
 public enum Band {

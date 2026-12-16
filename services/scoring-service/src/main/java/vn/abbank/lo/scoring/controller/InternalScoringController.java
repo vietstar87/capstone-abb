@@ -1,4 +1,4 @@
-package vn.abbank.lo.scoring.api;
+package vn.abbank.lo.scoring.controller;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 import vn.abbank.lo.common.error.ApiException;
-import vn.abbank.lo.scoring.domain.ScoringRules;
+import vn.abbank.lo.scoring.service.ScoringRules;
 
 /** Internal read-only API (BR-09: there is deliberately no public endpoint, scores never reach customers). */
 @RestController

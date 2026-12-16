@@ -1,4 +1,6 @@
-package vn.abbank.lo.scoring.domain;
+package vn.abbank.lo.scoring.service;
+
+import vn.abbank.lo.scoring.model.Band;
 
 /**
  * SIMULATED credit scoring, ruleset v1 (research A1). No credit bureau (CIC) is ever called.
