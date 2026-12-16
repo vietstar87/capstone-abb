@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.Locale;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import vn.abbank.lo.loan.api.SubmitLoanRequest;
-import vn.abbank.lo.loan.app.RequestHasher;
+import vn.abbank.lo.loan.dto.SubmitLoanRequest;
+import vn.abbank.lo.loan.service.RequestHasher;
 
 @Tag("BR-10")
 class RequestHasherTest {

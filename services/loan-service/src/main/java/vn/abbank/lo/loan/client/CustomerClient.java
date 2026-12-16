@@ -1,5 +1,7 @@
 package vn.abbank.lo.loan.client;
 
+import vn.abbank.lo.loan.model.Loan;
+
 import io.github.resilience4j.bulkhead.Bulkhead;
 import io.github.resilience4j.bulkhead.BulkheadConfig;
 import java.time.Duration;
