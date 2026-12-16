@@ -1,4 +1,4 @@
-package vn.abbank.lo.admin.api;
+package vn.abbank.lo.admin.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;

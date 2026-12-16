@@ -1,4 +1,7 @@
-package vn.abbank.lo.admin.app;
+package vn.abbank.lo.admin.service;
+
+import vn.abbank.lo.admin.repository.LoanOverviewStore;
+import vn.abbank.lo.admin.repository.FailedEventStore;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,8 +13,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import vn.abbank.lo.admin.api.ReplayLogEntry;
-import vn.abbank.lo.admin.app.FailedEventStore.Replayable;
+import vn.abbank.lo.admin.dto.ReplayLogEntry;
+import vn.abbank.lo.admin.repository.FailedEventStore.Replayable;
 import vn.abbank.lo.common.error.ApiException;
 import vn.abbank.lo.common.outbox.OutboxWriter;
 

@@ -1,4 +1,4 @@
-package vn.abbank.lo.admin.app;
+package vn.abbank.lo.admin.repository;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -8,8 +8,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import vn.abbank.lo.admin.api.FailedEventView;
-import vn.abbank.lo.admin.api.ReplayLogEntry;
+import vn.abbank.lo.admin.dto.FailedEventView;
+import vn.abbank.lo.admin.dto.ReplayLogEntry;
 
 /** {@code failed_event} (what the four .DLT topics hold) and the append-only {@code replay_log}. */
 @Repository

@@ -1,4 +1,4 @@
-package vn.abbank.lo.admin.messaging;
+package vn.abbank.lo.admin.consumer;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -12,7 +12,7 @@ import org.apache.kafka.common.header.Header;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
-import vn.abbank.lo.admin.app.FailedEventStore;
+import vn.abbank.lo.admin.repository.FailedEventStore;
 
 /**
  * Reads the four .DLT topics with its own consumer group and keeps every record in {@code failed_event}. The record

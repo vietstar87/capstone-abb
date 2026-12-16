@@ -1,4 +1,9 @@
-package vn.abbank.lo.admin.api;
+package vn.abbank.lo.admin.controller;
+
+import vn.abbank.lo.admin.dto.AccountView;
+import vn.abbank.lo.admin.dto.CreateAccountRequest;
+import vn.abbank.lo.admin.dto.GrantRoleRequest;
+import vn.abbank.lo.admin.dto.PermissionLogEntry;
 
 import jakarta.validation.Valid;
 import java.util.List;
@@ -14,8 +19,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import vn.abbank.lo.admin.app.AccountService;
-import vn.abbank.lo.admin.app.PermissionLogStore;
+import vn.abbank.lo.admin.service.AccountService;
+import vn.abbank.lo.admin.repository.PermissionLogStore;
 
 /** Account and role management plus the immutable permission log. No decision endpoint exists here (BR-06). */
 @RestController

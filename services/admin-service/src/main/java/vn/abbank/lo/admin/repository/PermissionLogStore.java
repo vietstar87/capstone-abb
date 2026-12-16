@@ -1,10 +1,10 @@
-package vn.abbank.lo.admin.app;
+package vn.abbank.lo.admin.repository;
 
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import vn.abbank.lo.admin.api.PermissionLogEntry;
+import vn.abbank.lo.admin.dto.PermissionLogEntry;
 
 /** Append-only (the database refuses UPDATE/DELETE; see changelog admin-005). */
 @Repository

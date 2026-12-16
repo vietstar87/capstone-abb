@@ -1,4 +1,4 @@
-package vn.abbank.lo.admin.api;
+package vn.abbank.lo.admin.dto;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;

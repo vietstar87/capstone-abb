@@ -36,8 +36,8 @@ import vn.abbank.lo.common.event.EnvelopeCodec;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.test.InfraTestBase;
 import vn.abbank.lo.common.test.TokenFactory;
-import vn.abbank.lo.notification.messaging.LoanFailedConsumer;
-import vn.abbank.lo.notification.messaging.NotificationConsumers;
+import vn.abbank.lo.notification.consumer.LoanFailedConsumer;
+import vn.abbank.lo.notification.consumer.NotificationConsumers;
 
 /** SIMULATED customer notifications driven only by events, against real PostgreSQL, Kafka and Keycloak. */
 @SpringBootTest(classes = NotificationApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

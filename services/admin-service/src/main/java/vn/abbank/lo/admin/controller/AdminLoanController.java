@@ -1,4 +1,6 @@
-package vn.abbank.lo.admin.api;
+package vn.abbank.lo.admin.controller;
+
+import vn.abbank.lo.admin.dto.LoanOverviewView;
 
 import java.util.List;
 import java.util.Set;
@@ -8,7 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import vn.abbank.lo.admin.app.LoanOverviewStore;
+import vn.abbank.lo.admin.repository.LoanOverviewStore;
 import vn.abbank.lo.common.error.ApiException;
 import vn.abbank.lo.common.error.ErrorEnvelope;
 

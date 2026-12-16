@@ -1,4 +1,4 @@
-package vn.abbank.lo.admin.messaging;
+package vn.abbank.lo.admin.consumer;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.Set;
@@ -7,8 +7,8 @@ import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
-import vn.abbank.lo.admin.app.LoanOverviewStore;
-import vn.abbank.lo.admin.app.LoanOverviewStore.Fact;
+import vn.abbank.lo.admin.repository.LoanOverviewStore;
+import vn.abbank.lo.admin.repository.LoanOverviewStore.Fact;
 import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.kafka.EnvelopeProcessor;
 

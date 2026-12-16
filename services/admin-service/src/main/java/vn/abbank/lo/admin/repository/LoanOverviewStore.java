@@ -1,4 +1,4 @@
-package vn.abbank.lo.admin.app;
+package vn.abbank.lo.admin.repository;
 
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -7,7 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-import vn.abbank.lo.admin.api.LoanOverviewView;
+import vn.abbank.lo.admin.dto.LoanOverviewView;
 
 /**
  * The Admin read model (exam 7.7): one row per loan, built only from consumed events (no call to any other service).

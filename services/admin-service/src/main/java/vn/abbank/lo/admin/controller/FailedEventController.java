@@ -1,4 +1,7 @@
-package vn.abbank.lo.admin.api;
+package vn.abbank.lo.admin.controller;
+
+import vn.abbank.lo.admin.dto.FailedEventView;
+import vn.abbank.lo.admin.dto.ReplayLogEntry;
 
 import java.util.List;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -9,8 +12,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import vn.abbank.lo.admin.app.FailedEventStore;
-import vn.abbank.lo.admin.app.ReplayService;
+import vn.abbank.lo.admin.repository.FailedEventStore;
+import vn.abbank.lo.admin.service.ReplayService;
 
 /** Permanent failures (from the .DLT topics), their replay, and the immutable replay log. */
 @RestController

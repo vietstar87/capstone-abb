@@ -1,4 +1,4 @@
-package vn.abbank.lo.admin.api;
+package vn.abbank.lo.admin.dto;
 
 import java.time.Instant;
 import java.util.UUID;

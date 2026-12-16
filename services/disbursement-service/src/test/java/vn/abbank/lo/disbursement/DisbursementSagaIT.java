@@ -36,7 +36,7 @@ import vn.abbank.lo.common.event.EventEnvelope;
 import vn.abbank.lo.common.kafka.AtomicDeadLetterRecoverer;
 import vn.abbank.lo.common.test.InfraTestBase;
 import vn.abbank.lo.common.test.TokenFactory;
-import vn.abbank.lo.disbursement.app.CompensationService;
+import vn.abbank.lo.disbursement.service.CompensationService;
 
 /**
  * SIMULATED disbursement saga against real PostgreSQL, Kafka and Keycloak. Profile {@code sim} turns on the forced
