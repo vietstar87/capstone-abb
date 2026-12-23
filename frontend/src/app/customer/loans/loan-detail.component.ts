@@ -43,7 +43,7 @@ import { Loan, canCancelLoan, formatVnd, statusLabel } from './loan.models';
         </ol>
       }
       @if (canCancel(l)) {
-        <button type="button" (click)="confirming.set(true)" [disabled]="busy()" data-testid="loan-cancel-button">
+        <button type="button" class="danger" (click)="confirming.set(true)" [disabled]="busy()" data-testid="loan-cancel-button">
           Huỷ hồ sơ
         </button>
       }

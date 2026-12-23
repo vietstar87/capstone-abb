@@ -33,7 +33,7 @@ import { LoanOverview, bandText } from './admin.models';
               <td class="mono">{{ l.customerId.slice(0, 8) }}</td>
               <td>{{ vnd(l.amount) }}</td>
               <td>{{ l.termMonths }} tháng</td>
-              <td data-testid="aloan-status">{{ status(l) }}</td>
+              <td data-testid="aloan-status"><span [attr.data-status]="l.status">{{ status(l) }}</span></td>
               <td data-testid="aloan-score">{{ l.score ?? '—' }}</td>
               <td data-testid="aloan-band">{{ band(l) }}</td>
               <td>{{ l.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
