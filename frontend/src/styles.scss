@@ -172,3 +172,9 @@ ul.plain > li.unread { background: var(--c-cream); border-color: var(--c-cream);
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 ul.plain > li button { margin-left: .75rem; padding: .3rem 1rem; }
+
+/* Radios and checkboxes must not inherit the 44px text-input box. */
+input[type='radio'], input[type='checkbox'] { min-height: 0; width: 1.15rem; height: 1.15rem; padding: 0; accent-color: var(--c-ink); }
+label:has(> input[type='radio']), label:has(> input[type='checkbox']) { display: inline-flex; align-items: center; gap: .5rem; margin-right: 1.25rem; min-height: 44px; font-weight: 400; cursor: pointer; }
+legend { font-weight: 500; color: var(--c-ink); padding: 0; margin-bottom: .25rem; }
+td button { white-space: nowrap; }
