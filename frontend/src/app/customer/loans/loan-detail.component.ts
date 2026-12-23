@@ -51,7 +51,7 @@ import { Loan, canCancelLoan, formatVnd, statusLabel } from './loan.models';
         <p><a [routerLink]="['/customer/loans', l.id, 'disbursement']" data-testid="loan-disbursement-link">Xem kết quả giải ngân</a></p>
       }
       @if (confirming()) {
-        <app-confirm-dialog title="Huỷ hồ sơ vay?" message="Bạn có chắc muốn huỷ hồ sơ này? Thao tác không thể hoàn tác."
+        <app-confirm-dialog [danger]="true" title="Huỷ hồ sơ vay?" message="Bạn có chắc muốn huỷ hồ sơ này? Thao tác không thể hoàn tác."
                             confirmLabel="Huỷ hồ sơ" testId="loan-cancel-dialog" [busy]="busy()"
                             (confirmed)="cancel(l)" (dismissed)="confirming.set(false)" />
       }

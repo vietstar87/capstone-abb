@@ -13,7 +13,7 @@ import { FocusTrapDirective } from './focus-trap.directive';
         <h2 id="confirm-title">{{ title() }}</h2>
         <p id="confirm-desc">{{ message() }}</p>
         <div class="actions">
-          <button type="button" (click)="confirmed.emit()" [disabled]="busy()" [attr.data-testid]="testId() + '-confirm'">
+          <button type="button" [class.danger]="danger()" (click)="confirmed.emit()" [disabled]="busy()" [attr.data-testid]="testId() + '-confirm'">
             {{ busy() ? 'Đang xử lý…' : confirmLabel() }}
           </button>
           <button type="button" class="secondary" (click)="dismissed.emit()" [attr.data-testid]="testId() + '-dismiss'">Không</button>
@@ -27,6 +27,8 @@ export class ConfirmDialogComponent {
   readonly message = input.required<string>();
   readonly confirmLabel = input('Xác nhận');
   readonly busy = input(false);
+  /** Irreversible action: the confirm button uses the danger style. */
+  readonly danger = input(false);
   readonly testId = input('confirm-dialog');
   readonly confirmed = output<void>();
   readonly dismissed = output<void>();
