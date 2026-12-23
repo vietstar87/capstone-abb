@@ -4,7 +4,7 @@ Mục đích: chạy được hệ thống bằng một lệnh và chứng minh 
 
 ## Điều kiện
 
-Docker Desktop (Compose v2, ≥ 8 GB RAM cấp cho Docker), JDK 21, Maven 3.9+, Node 20+ (build frontend), cổng trống: 4200, 8080-8087, 5432, 6379, 9092.
+Docker Desktop (Compose v2, ≥ 8 GB RAM cấp cho Docker), JDK 21, Maven 3.9+, Node 20+ (build frontend), cổng trống: 4200, 8081-8087, 8180 (Keycloak), 5432, 6379, 9092.
 
 ## Khởi động (NT-1)
 

@@ -32,7 +32,7 @@ public final class E2eEnv {
     }
   }
 
-  public static String keycloakUrl() { return getOrDefault("E2E_KEYCLOAK_URL", "http://localhost:8080"); }
+  public static String keycloakUrl() { return getOrDefault("E2E_KEYCLOAK_URL", "http://localhost:8180"); }
   public static String realmUrl() { return keycloakUrl() + "/realms/loan"; }
   public static String frontendUrl() { return getOrDefault("E2E_FRONTEND_URL", "http://localhost:4200"); }
   public static String kafkaBootstrap() { return getOrDefault("E2E_KAFKA_BOOTSTRAP", "localhost:29092"); }

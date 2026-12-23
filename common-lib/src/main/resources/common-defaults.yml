@@ -86,7 +86,7 @@ lo:
     base-url: ${KEYCLOAK_BASE_URL:http://keycloak:8080}
     realm: loan
   security:
-    issuer: ${LO_ISSUER:http://localhost:8080/realms/loan}
+    issuer: ${LO_ISSUER:http://localhost:8180/realms/loan}
     jwk-set-uri: ${LO_JWKS_URI:http://keycloak:8080/realms/loan/protocol/openid-connect/certs}
   service-auth:
     token-uri: ${LO_TOKEN_URI:http://keycloak:8080/realms/loan/protocol/openid-connect/token}

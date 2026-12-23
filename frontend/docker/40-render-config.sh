@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-: "${OIDC_ISSUER:=http://localhost:8080/realms/loan}"
+: "${OIDC_ISSUER:=http://localhost:8180/realms/loan}"
 : "${OIDC_CLIENT_ID:=spa}"
 : "${API_CUSTOMER:=http://localhost:8081}"
 : "${API_LOAN:=http://localhost:8082}"

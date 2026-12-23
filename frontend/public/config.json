@@ -1,5 +1,5 @@
 {
-  "issuer": "http://localhost:8080/realms/loan",
+  "issuer": "http://localhost:8180/realms/loan",
   "clientId": "spa",
   "api": {
     "customer": "http://localhost:8081",

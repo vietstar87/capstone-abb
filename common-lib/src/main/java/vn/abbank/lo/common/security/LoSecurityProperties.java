@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * Security settings shared by all services.
  * <ul>
- *   <li>{@code issuer}: fixed {@code iss} (http://localhost:8080/realms/loan); {@code jwkSetUri}: back-channel JWKS URL.
+ *   <li>{@code issuer}: fixed {@code iss} (http://localhost:8180/realms/loan); {@code jwkSetUri}: back-channel JWKS URL.
  *   <li>{@code audience}: this service's id, must be in the token {@code aud}.
  *   <li>{@code apiAllowedAzp}: clients allowed on /api/v1/**.
  *   <li>{@code internalAzp}: ant-pattern -> allowed {@code azp} list for /internal/**; no match means deny.
