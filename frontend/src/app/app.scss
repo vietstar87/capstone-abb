@@ -1,24 +1,21 @@
 header {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem 1.5rem;
-  padding: .75rem 1.5rem; background: var(--c-navy); color: #fff;
-  box-shadow: 0 2px 6px rgba(11, 42, 91, .25);
+  min-height: 64px; padding: .5rem 1.5rem; background: var(--c-canvas); color: var(--c-ink);
+  border-bottom: 1px solid var(--c-hairline);
 }
-header strong { font-size: 1.1rem; letter-spacing: .01em; }
+header strong { font-size: 1.15rem; font-weight: 600; letter-spacing: -.01em; color: var(--c-ink); }
 header nav { display: flex; gap: .25rem 1rem; align-items: center; flex-wrap: wrap; }
 header a {
-  color: #dbe6ff; text-decoration: none; font-weight: 600; padding: .5rem .75rem; border-radius: 8px;
+  color: var(--c-body); text-decoration: none; font-weight: 500; padding: .5rem .85rem; border-radius: 9999px;
   min-height: 44px; display: inline-flex; align-items: center;
   transition: background-color var(--ease), color var(--ease);
 }
-header a:hover { background: rgba(255, 255, 255, .12); color: #fff; }
-header a.active { color: #fff; background: rgba(255, 255, 255, .18); }
-header span[data-testid='user-name'] { color: #c3d3f5; font-size: .95rem; }
-header button.secondary { background: transparent; color: #fff; border-color: rgba(255, 255, 255, .5); }
-header button.secondary:hover { background: rgba(255, 255, 255, .14); border-color: #fff; color: #fff; }
-header :focus-visible { outline-color: #fcd34d; }
-main { padding: var(--space-4) 1.5rem var(--space-5); max-width: 1100px; margin: 0 auto; }
+header a:hover { background: var(--c-soft); color: var(--c-ink); }
+header a.active { color: var(--c-ink); background: var(--c-strong); }
+header span[data-testid='user-name'] { color: var(--c-muted); font-size: .95rem; }
+main { padding: var(--space-5) 1.5rem var(--space-6); max-width: 1100px; margin: 0 auto; }
 main:focus { outline: none; }
 @media (max-width: 640px) {
-  header { padding: .75rem 1rem; }
-  main { padding: var(--space-3) 1rem var(--space-4); }
+  header { padding: .5rem 1rem; }
+  main { padding: var(--space-4) 1rem var(--space-5); }
 }
