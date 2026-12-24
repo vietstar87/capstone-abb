@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loan-origination.local/events/payloads/DisbursementFailed.schema.json",
+  "title": "DisbursementFailed",
+  "description": "Payload của DisbursementFailed (topic disbursements, producer Disbursement). Chỉ thêm trường, không đổi nghĩa; đổi hợp đồng thì tăng version.",
+  "type": "object",
+  "required": [
+    "loanId",
+    "customerId",
+    "amount",
+    "reason",
+    "failedAt",
+    "simulated"
+  ],
+  "properties": {
+    "loanId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "customerId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "amount": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "reason": {
+      "type": "string"
+    },
+    "failedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "simulated": {
+      "type": "boolean",
+      "const": true
+    }
+  },
+  "additionalProperties": false
+}

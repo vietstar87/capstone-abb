@@ -1,0 +1,28 @@
+<a class="skip-link" href="#main" data-testid="skip-link">Bỏ qua điều hướng</a>
+<header>
+  <strong>ABBank · Vay vốn</strong>
+  <nav aria-label="Điều hướng chính">
+    @if (auth.isAuthenticated) {
+      @if (auth.hasRole('CUSTOMER')) {
+        <a routerLink="/customer/loans" routerLinkActive="active" data-testid="nav-customer">Hồ sơ của tôi</a>
+        <a routerLink="/customer/notifications" routerLinkActive="active" data-testid="nav-notifications"
+           [attr.aria-label]="'Thông báo, ' + badgeLabel(notifications.unread())">Thông báo
+          @if (notifications.unread() > 0) {
+            <span class="badge" aria-hidden="true" data-testid="nav-notifications-badge">{{ badgeText(notifications.unread()) }}</span>
+          }
+        </a>
+      }
+      @if (auth.hasRole('OFFICER')) {
+        <a routerLink="/staff/approval" routerLinkActive="active" data-testid="nav-staff">Duyệt hồ sơ</a>
+      }
+      @if (auth.hasRole('ADMIN')) {
+        <a routerLink="/admin" routerLinkActive="active" data-testid="nav-admin">Quản trị</a>
+      }
+      <span data-testid="user-name">{{ auth.username }}</span>
+      <button type="button" class="secondary" (click)="auth.logout()" data-testid="logout-button">Đăng xuất</button>
+    }
+  </nav>
+</header>
+<main id="main" tabindex="-1">
+  <router-outlet />
+</main>

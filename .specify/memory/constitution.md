@@ -10,12 +10,13 @@ Spec, plan, task, test MUST dẫn chiếu đúng mã của đề: BR-01..17, NFR
 
 - Luồng: gửi hồ sơ vay → tự chấm điểm tín dụng → nhân viên phê duyệt → giải ngân mô phỏng →
   thông báo. Vai: Customer, Approval Officer, Admin, Credit Scoring.
-- Frontend: Backbase Angular SPA (Customer Portal, Admin Portal).
-- Backend: Java 21, Spring Boot 3.5.x; 7 service: Customer, Loan, Credit Scoring, Approval,
-  Disbursement, Notification, Admin.
+- Frontend: Angular SPA (Customer Portal, Admin Portal).
+- Backend: Java 21, Spring Boot 3.5.x, truy cập dữ liệu bằng Spring Data JPA (Hibernate);
+  7 service: Customer, Loan, Credit Scoring, Approval, Disbursement, Notification, Admin.
 - Hạ tầng: PostgreSQL, Liquibase, Kafka (KRaft), Redis, Keycloak, Resilience4j, Docker Compose,
   OpenAPI.
-- Kiểm thử: JUnit, Testcontainers, REST Assured, Awaitility, Playwright.
+- Kiểm thử: Cucumber (Gherkin, chạy trên JUnit Platform), Testcontainers, REST Assured,
+  Awaitility, Playwright (điều khiển giao diện trong step definition).
 - Thời lượng 2 tuần; đội 1 người.
 
 ## Core Principles
@@ -100,8 +101,11 @@ Lý do: test lặp lại được và không ai nhầm giả lập với tích h
   BR MUST truy vết được tới ít nhất một test.
 - E2E MUST tự động hoá 17 mục nghiệm thu (mục 11 của đề): mỗi mục có ít nhất một kịch bản gắn
   tag số mục và mã BR, kèm bảng truy vết trong repo.
-- E2E gồm hai tầng chạy trên hệ thống thật dựng bằng Docker Compose: API và saga (REST Assured
-  + Awaitility), giao diện (Playwright, Page Object, selector `data-testid`).
+- Kịch bản E2E MUST viết bằng Cucumber (file `.feature`, Gherkin). Mỗi kịch bản gắn tag số mục
+  nghiệm thu và mã BR (ví dụ `@NT-11 @BR-03`), nên bảng truy vết sinh từ tag.
+- E2E gồm hai tầng chạy trên hệ thống thật dựng bằng Docker Compose: API và saga (step definition
+  dùng REST Assured + Awaitility), giao diện (step definition dùng Playwright, Page Object,
+  selector `data-testid`). Step definition MUST NOT chứa logic bỏ qua các cấm của nguyên tắc này.
 - E2E MUST NOT mock backend, stub network hay bỏ qua đăng nhập Keycloak; MUST NOT dùng sleep cố
   định (polling với timeout 60 giây theo NFR-07, NFR-08); MUST NOT ghi thẳng vào database; mỗi
   kịch bản MUST tự tạo dữ liệu và khách hàng riêng.
@@ -125,8 +129,7 @@ Lý do: tin cậy của saga, bảo mật và đồng thời chỉ chứng minh 
 
 Lý do: hệ thống không tái lập được bằng một lệnh thì không nghiệm thu và không debug được.
 
-### X. Frontend Backbase Angular
-- Backbase chỉ dùng ở tầng giao diện; MUST NOT dùng gateway hay backend của Backbase.
+### X. Frontend Angular
 - SPA MUST gọi thẳng `/api/v1/**` và MUST NOT gọi `/internal/**`.
 - Token MUST NOT lưu trong localStorage.
 - Phân quyền hiển thị theo role Keycloak; phân quyền thật luôn ở backend.
@@ -139,6 +142,11 @@ Lý do: UI chỉ là lớp trình bày; mọi cưỡng chế thật nằm ở ba
 - Mọi điểm đề để mở (mục 12, và câu hỏi thiết kế ở mục 5, 7.7, 8.1, 8.2) MUST được chốt, ghi
   kèm lý do, dùng nhất quán; MUST NOT suy đoán ngầm trong code.
 - Công nghệ cố định theo phần Bối cảnh; thay công nghệ cần sửa constitution theo Governance.
+- Spring Data JPA MUST chỉ là lớp truy cập dữ liệu; schema MUST do Liquibase tạo và đổi, nên
+  `spring.jpa.hibernate.ddl-auto` MUST là `none` hoặc `validate`, MUST NOT là `update`/`create`.
+- Các quy tắc đúng đắn (BR-03, BR-04, BR-10, BR-11, BR-15) MUST cưỡng chế bằng ràng buộc trong
+  database (unique, check, khoá ngoại trong cùng schema), không chỉ bằng kiểm tra ở entity hoặc
+  `@Version`. Entity MUST NOT ánh xạ bảng của schema khác.
 
 ## Quy trình phát triển
 
@@ -156,4 +164,12 @@ Lý do: UI chỉ là lớp trình bày; mọi cưỡng chế thật nằm ở ba
 - Mọi plan, review và PR MUST kiểm tra tuân thủ constitution; vi phạm phải được ghi lý do hoặc
   sửa trước khi tiếp tục.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
+- Lịch sử sửa đổi:
+  - 1.1.0 (2026-12-15): thêm Spring Data JPA và hai ràng buộc đi kèm, tránh `ddl-auto` phá
+    nguyên tắc II.
+  - 2.0.0 (2026-12-15): bỏ Backbase, frontend là Angular thuần (nguyên tắc X định nghĩa lại);
+    kịch bản E2E chuyển sang Cucumber (nguyên tắc VIII định nghĩa lại); Playwright giữ vai trò
+    điều khiển giao diện trong step definition. Lý do: yêu cầu của chủ dự án; bỏ ràng buộc
+    không còn áp dụng và thống nhất định dạng kịch bản nghiệm thu.
+
+**Version**: 2.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15

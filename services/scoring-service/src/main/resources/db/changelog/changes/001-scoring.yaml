@@ -1,0 +1,66 @@
+databaseChangeLog:
+  - changeSet:
+      id: scoring-001-credit-assessment
+      author: loan-origination
+      changes:
+        # data-model.md: credit_assessment is immutable; UNIQUE(loan_id) is the last line of defence for BR-11.
+        - createTable:
+            tableName: credit_assessment
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false, primaryKeyName: pk_credit_assessment } }
+              - column: { name: loan_id, type: uuid, constraints: { nullable: false, unique: true, uniqueConstraintName: uq_credit_assessment_loan } }
+              - column: { name: customer_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: score, type: int, constraints: { nullable: false } }
+              - column: { name: band, type: varchar(20), constraints: { nullable: false } }
+              - column: { name: ruleset_version, type: int, constraints: { nullable: false } }
+              - column: { name: input_snapshot, type: jsonb, constraints: { nullable: false } }
+              - column: { name: assessed_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+        - sql:
+            sql: ALTER TABLE credit_assessment ADD CONSTRAINT ck_credit_assessment_band CHECK (band IN ('ELIGIBLE','MANUAL_REVIEW','NOT_ELIGIBLE'))
+  - changeSet:
+      id: scoring-002-credit-assessment-immutable
+      author: loan-origination
+      runOnChange: false
+      changes:
+        - sql:
+            splitStatements: false
+            sql: |
+              CREATE FUNCTION credit_assessment_immutable() RETURNS trigger AS $$
+              BEGIN
+                RAISE EXCEPTION 'credit_assessment is immutable (% not allowed)', TG_OP USING ERRCODE = 'restrict_violation';
+              END;
+              $$ LANGUAGE plpgsql
+        - sql:
+            sql: >-
+              CREATE TRIGGER trg_credit_assessment_immutable BEFORE UPDATE OR DELETE ON credit_assessment
+              FOR EACH ROW EXECUTE FUNCTION credit_assessment_immutable()
+        - sql:
+            sql: CREATE TRIGGER trg_credit_assessment_no_truncate BEFORE TRUNCATE ON credit_assessment FOR EACH STATEMENT EXECUTE FUNCTION credit_assessment_immutable()
+  - changeSet:
+      id: scoring-003-scoring-failure
+      author: loan-origination
+      changes:
+        - createTable:
+            tableName: scoring_failure
+            columns:
+              - column: { name: loan_id, type: uuid, constraints: { primaryKey: true, nullable: false, primaryKeyName: pk_scoring_failure } }
+              - column: { name: reason, type: varchar(500), constraints: { nullable: false } }
+              - column: { name: failed_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+  - changeSet:
+      id: scoring-004-app-role-grants
+      author: loan-origination
+      changes:
+        # Default privileges give scoring_app INSERT, SELECT only (never UPDATE/DELETE on credit_assessment).
+        # The outbox relay marks rows sent and the inbox replay flips DEAD_LETTERED, so those two need UPDATE.
+        # Guarded: in tests the migrator and app are the same role and scoring_app does not exist.
+        - sql:
+            splitStatements: false
+            sql: |
+              DO $$
+              BEGIN
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'scoring_app') THEN
+                  EXECUTE 'GRANT UPDATE ON outbox_event, inbox_event TO scoring_app';
+                  EXECUTE 'REVOKE UPDATE, DELETE, TRUNCATE ON credit_assessment FROM scoring_app';
+                END IF;
+              END
+              $$

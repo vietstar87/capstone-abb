@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loan-origination.local/events/payloads/ScoringFailed.schema.json",
+  "title": "ScoringFailed",
+  "description": "Payload của ScoringFailed (topic scoring-results, producer Credit Scoring). Chỉ thêm trường, không đổi nghĩa; đổi hợp đồng thì tăng version.",
+  "type": "object",
+  "required": [
+    "loanId",
+    "reason",
+    "attempts",
+    "failedAt"
+  ],
+  "properties": {
+    "loanId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "customerId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "failedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "additionalProperties": false
+}

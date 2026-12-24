@@ -1,0 +1,24 @@
+databaseChangeLog:
+  - changeSet:
+      id: notification-001-notification
+      author: loan-origination
+      changes:
+        - createTable:
+            tableName: notification
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false, primaryKeyName: pk_notification } }
+              - column: { name: customer_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: loan_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: type, type: varchar(30), constraints: { nullable: false } }
+              - column: { name: content, type: varchar(1000), constraints: { nullable: false } }
+              - column: { name: simulated, type: boolean, defaultValueBoolean: true, constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+              - column: { name: read_at, type: timestamptz }
+        - sql:
+            sql: >-
+              ALTER TABLE notification
+              ADD CONSTRAINT ck_notification_type CHECK (type IN
+                ('APPROVED','REJECTED','DISBURSED','DISBURSEMENT_COMPENSATED','LOAN_FAILED')),
+              ADD CONSTRAINT uq_notification_loan_type UNIQUE (loan_id, type)
+        - sql:
+            sql: CREATE INDEX idx_notification_customer ON notification (customer_id, created_at DESC)

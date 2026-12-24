@@ -1,0 +1,13 @@
+{
+  "issuer": "${OIDC_ISSUER}",
+  "clientId": "${OIDC_CLIENT_ID}",
+  "api": {
+    "customer": "${API_CUSTOMER}",
+    "loan": "${API_LOAN}",
+    "scoring": "${API_SCORING}",
+    "approval": "${API_APPROVAL}",
+    "disbursement": "${API_DISBURSEMENT}",
+    "notification": "${API_NOTIFICATION}",
+    "admin": "${API_ADMIN}"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loan-origination.local/events/payloads/LoanCancelled.schema.json",
+  "title": "LoanCancelled",
+  "description": "Payload của LoanCancelled (topic loan-applications, producer Loan). Chỉ thêm trường, không đổi nghĩa; đổi hợp đồng thì tăng version.",
+  "type": "object",
+  "required": [
+    "loanId",
+    "customerId",
+    "cancelledAt",
+    "previousStatus"
+  ],
+  "properties": {
+    "loanId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "customerId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "cancelledAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "previousStatus": {
+      "enum": [
+        "PENDING",
+        "SCORING"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

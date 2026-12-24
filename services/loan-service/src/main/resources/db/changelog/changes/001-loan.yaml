@@ -1,0 +1,89 @@
+databaseChangeLog:
+  - changeSet:
+      id: loan-001-tables
+      author: loan-origination
+      changes:
+        - sql:
+            splitStatements: true
+            sql: |
+              CREATE TABLE loan (
+                id uuid PRIMARY KEY,
+                customer_id uuid NOT NULL,
+                amount bigint NOT NULL,
+                term_months int NOT NULL,
+                purpose text NOT NULL,
+                declared_monthly_income bigint NOT NULL,
+                currency char(3) NOT NULL DEFAULT 'VND',
+                status text NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now(),
+                updated_at timestamptz NOT NULL DEFAULT now(),
+                closed_at timestamptz,
+                CONSTRAINT ck_loan_amount CHECK (amount BETWEEN 10000000 AND 2000000000),
+                CONSTRAINT ck_loan_term CHECK (term_months BETWEEN 6 AND 60),
+                CONSTRAINT ck_loan_purpose CHECK (char_length(purpose) BETWEEN 10 AND 500),
+                CONSTRAINT ck_loan_income CHECK (declared_monthly_income BETWEEN 5000000 AND 500000000),
+                CONSTRAINT ck_loan_currency CHECK (currency = 'VND'),
+                CONSTRAINT ck_loan_status CHECK (status IN ('PENDING','SCORING','WAITING_APPROVAL','APPROVED','REJECTED','CANCELLED','FAILED'))
+              );
+              CREATE INDEX idx_loan_customer ON loan (customer_id, id DESC);
+              CREATE UNIQUE INDEX uq_loan_one_active ON loan (customer_id) WHERE status IN ('PENDING','SCORING','WAITING_APPROVAL');
+              CREATE TABLE loan_transition_rule (
+                from_status text NOT NULL,
+                to_status text NOT NULL,
+                PRIMARY KEY (from_status, to_status)
+              );
+              INSERT INTO loan_transition_rule(from_status, to_status) VALUES
+                ('PENDING','SCORING'),('PENDING','CANCELLED'),('PENDING','FAILED'),
+                ('SCORING','WAITING_APPROVAL'),('SCORING','CANCELLED'),('SCORING','FAILED'),
+                ('WAITING_APPROVAL','APPROVED'),('WAITING_APPROVAL','REJECTED'),('WAITING_APPROVAL','FAILED');
+              CREATE TABLE loan_status_history (
+                id bigserial PRIMARY KEY,
+                loan_id uuid NOT NULL REFERENCES loan(id),
+                from_status text,
+                to_status text NOT NULL,
+                cause text NOT NULL,
+                event_id uuid,
+                occurred_at timestamptz NOT NULL DEFAULT now()
+              );
+              CREATE INDEX idx_history_loan ON loan_status_history (loan_id, id);
+              CREATE TABLE idempotency_key (
+                customer_id uuid NOT NULL,
+                key text NOT NULL,
+                request_hash char(64) NOT NULL,
+                loan_id uuid NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now(),
+                CONSTRAINT pk_idempotency_key PRIMARY KEY (customer_id, key),
+                CONSTRAINT fk_idempotency_loan FOREIGN KEY (loan_id) REFERENCES loan(id) DEFERRABLE INITIALLY DEFERRED
+              );
+              CREATE TABLE loan_event_rejection (
+                id bigserial PRIMARY KEY,
+                loan_id uuid NOT NULL,
+                event_id uuid,
+                event_type text NOT NULL,
+                reason text NOT NULL,
+                rejected_at timestamptz NOT NULL DEFAULT now()
+              );
+              CREATE TABLE loan_timeline_note (
+                id bigserial PRIMARY KEY,
+                loan_id uuid NOT NULL REFERENCES loan(id),
+                kind text NOT NULL,
+                occurred_at timestamptz NOT NULL DEFAULT now()
+              );
+  - changeSet:
+      id: loan-002-transition-trigger
+      author: loan-origination
+      changes:
+        - sql:
+            splitStatements: false
+            sql: |
+              CREATE FUNCTION loan_enforce_transition() RETURNS trigger AS $$
+              BEGIN
+                IF NEW.status IS DISTINCT FROM OLD.status AND NOT EXISTS (
+                    SELECT 1 FROM loan_transition_rule r WHERE r.from_status = OLD.status AND r.to_status = NEW.status) THEN
+                  RAISE EXCEPTION 'illegal loan transition % -> %', OLD.status, NEW.status USING ERRCODE = '23514';
+                END IF;
+                RETURN NEW;
+              END;
+              $$ LANGUAGE plpgsql;
+              CREATE TRIGGER trg_loan_transition BEFORE UPDATE OF status ON loan
+                FOR EACH ROW EXECUTE FUNCTION loan_enforce_transition();

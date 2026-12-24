@@ -1,0 +1,8 @@
+databaseChangeLog:
+  # outbox_event / inbox_event: common-lib maps them as JPA entities in every service (ddl-auto=validate),
+  # so the tables must exist here even though Customer neither publishes nor consumes events.
+  - include:
+      file: db/changelog/common/outbox-inbox.yaml
+  - includeAll:
+      path: db/changelog/changes/
+      relativeToChangelogFile: false

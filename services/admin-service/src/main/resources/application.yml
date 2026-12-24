@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: admin-service
+  config:
+    import: classpath:common-defaults.yml
+  kafka:
+    consumer:
+      group-id: admin-service
+
+server:
+  port: 8087
+
+lo:
+  security:
+    audience: admin-service
+    internal-azp:
+      "[/internal/**]": [e2e-verifier]
+  service-auth:
+    client-id: admin-service-client
+    client-secret: ${ADMIN_SERVICE_CLIENT_SECRET:}
+
+# Database coordinates; credentials come from the environment (deploy/.env), never from source.
+# DB_URL, DB_MIGRATOR_USER, DB_MIGRATOR_PASSWORD, DB_APP_USER, DB_APP_PASSWORD are required at runtime.

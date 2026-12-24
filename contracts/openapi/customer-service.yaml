@@ -1,0 +1,235 @@
+# Hợp đồng OpenAPI (viết trước code, nguyên tắc VI). Nguồn: specs/001-loan-origination/contracts/api-endpoints.md + data-model.md
+openapi: 3.0.3
+info:
+  title: Customer Service API
+  version: 1.0.0
+  description: Thông tin khách hàng và kiểm tra điều kiện (eligibility). Hồ sơ khách hàng tạo lúc cần
+    bằng ON CONFLICT từ dữ liệu Keycloak; customerId = `sub`.
+servers:
+- url: http://localhost:8081
+tags:
+- name: customers
+- name: internal
+paths:
+  /api/v1/customers/me:
+    get:
+      operationId: getMyCustomer
+      tags:
+      - customers
+      summary: Thông tin cá nhân của mình
+      description: 'Trả hồ sơ khách hàng của chính người gọi.
+
+
+        Vai/điều kiện: CUSTOMER.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Thông tin khách hàng
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /internal/customers/{sub}/eligibility:
+    get:
+      operationId: getEligibility
+      tags:
+      - internal
+      summary: Kiểm tra điều kiện vay
+      description: 'Tạo hồ sơ khách hàng lúc cần (INSERT ... ON CONFLICT (id) DO UPDATE) và đồng bộ `active`
+        với `enabled` của Keycloak. `customerId` = `sub`.
+
+
+        Vai/điều kiện: SERVICE token; audience `customer-service`; azp chỉ `loan-service`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: sub
+        in: path
+        required: true
+        description: '`sub` của Keycloak (= customerId).'
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Kết quả eligibility
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Eligibility'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: /api/v1/** yêu cầu token người dùng role CUSTOMER; /internal/** yêu cầu token SERVICE
+        audience `customer-service` (azp=loan-service).
+  headers:
+    XTraceId:
+      description: Mã trace của request; có trong mọi response.
+      schema:
+        type: string
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required:
+      - code
+      - message
+      - traceId
+      - timestamp
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          description: Mã lỗi máy đọc được, ổn định.
+        message:
+          type: string
+          description: Thông báo an toàn để hiển thị; không chứa stack trace.
+        traceId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        fieldErrors:
+          type: array
+          description: Bắt buộc có khi lỗi là validate (400 VALIDATION_FAILED, BR-02) — chỉ rõ trường
+            nào sai.
+          items:
+            type: object
+            required:
+            - field
+            - reason
+            properties:
+              field:
+                type: string
+              reason:
+                type: string
+    Customer:
+      type: object
+      required:
+      - id
+      - fullName
+      - email
+      - active
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        active:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Eligibility:
+      type: object
+      required:
+      - exists
+      - active
+      - customerId
+      properties:
+        exists:
+          type: boolean
+        active:
+          type: boolean
+        customerId:
+          type: string
+          format: uuid
+          description: = sub
+  responses:
+    BadRequest:
+      description: Lỗi validate (VALIDATION_FAILED), kèm fieldErrors[] chỉ rõ trường sai (BR-02).
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthenticated:
+      description: 'UNAUTHENTICATED: thiếu hoặc sai JWT.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: 'FORBIDDEN: sai vai trò / azp / audience.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: NOT_FOUND.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Xung đột trạng thái; `code` là mã cụ thể.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    InternalError:
+      description: 'INTERNAL_ERROR: thông báo chung, không stack trace.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    DependencyUnavailable:
+      description: DEPENDENCY_UNAVAILABLE.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'

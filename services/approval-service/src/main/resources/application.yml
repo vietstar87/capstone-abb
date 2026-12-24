@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: approval-service
+  config:
+    import: classpath:common-defaults.yml
+  kafka:
+    consumer:
+      group-id: approval-service
+
+server:
+  port: 8084
+
+lo:
+  security:
+    audience: approval-service
+    internal-azp:
+      "[/internal/decisions/**]": [e2e-verifier]
+  loan-service:
+    base-url: ${LOAN_SERVICE_URL:http://loan-service:8082}
+  service-auth:
+    client-id: approval-service-client
+    client-secret: ${APPROVAL_SERVICE_CLIENT_SECRET:}
+
+# Database coordinates; credentials come from the environment (deploy/.env), never from source.
+# DB_URL, DB_MIGRATOR_USER, DB_MIGRATOR_PASSWORD, DB_APP_USER, DB_APP_PASSWORD are required at runtime.

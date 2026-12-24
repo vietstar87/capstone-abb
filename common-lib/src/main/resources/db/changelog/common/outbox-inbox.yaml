@@ -1,0 +1,38 @@
+databaseChangeLog:
+  - changeSet:
+      id: common-001-outbox-event
+      author: loan-origination
+      changes:
+        - createTable:
+            tableName: outbox_event
+            columns:
+              - column: { name: seq, type: bigint, autoIncrement: true, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: event_id, type: uuid, constraints: { nullable: false, unique: true, uniqueConstraintName: uq_outbox_event_id } }
+              - column: { name: message_key, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: topic, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: event_type, type: varchar(100) }
+              # text, not jsonb: dead-letter copies keep poison bytes verbatim (research B3b)
+              - column: { name: payload, type: text, constraints: { nullable: false } }
+              - column: { name: headers, type: text }
+              - column: { name: trace_id, type: varchar(64) }
+              - column: { name: created_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+              - column: { name: sent_at, type: timestamptz }
+        - sql:
+            sql: CREATE INDEX idx_outbox_unsent ON outbox_event (seq) WHERE sent_at IS NULL
+  - changeSet:
+      id: common-002-inbox-event
+      author: loan-origination
+      changes:
+        - createTable:
+            tableName: inbox_event
+            columns:
+              - column: { name: event_id, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: consumer, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: outcome, type: varchar(20), defaultValue: PROCESSED, constraints: { nullable: false } }
+              - column: { name: processed_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+        - addPrimaryKey:
+            tableName: inbox_event
+            columnNames: event_id, consumer
+            constraintName: pk_inbox_event
+        - sql:
+            sql: ALTER TABLE inbox_event ADD CONSTRAINT ck_inbox_outcome CHECK (outcome IN ('PROCESSED','DEAD_LETTERED'))

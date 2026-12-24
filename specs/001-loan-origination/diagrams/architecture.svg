@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" width="1200" height="790">
+<defs>
+<marker id="aB" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#2563eb"/></marker>
+<marker id="aO" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#ea580c"/></marker>
+<marker id="aP" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#9333ea"/></marker>
+<marker id="aG" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#16a34a"/></marker>
+<marker id="aX" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#6b7280"/></marker>
+<style>text{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;fill:#111827}.t{font-size:14px;font-weight:600}.s{font-size:12px;fill:#6b7280}.x{font-size:11px;fill:#6b7280}.c{text-anchor:middle}</style>
+</defs>
+<rect x="0" y="0" width="1200" height="790" fill="#ffffff"/>
+<text x="40" y="28" font-size="17" font-weight="600">Loan Origination — Kiến trúc hệ thống (7 service, 4 topic Kafka, schema-per-service)</text>
+<rect x="40" y="44" width="580" height="66" rx="8" fill="#eff6ff" stroke="#bfdbfe" stroke-width="1.5"/>
+<text class="t c" x="330" y="62">Angular 20 SPA (:4200) — token chỉ trong bộ nhớ</text>
+<rect x="60" y="72" width="250" height="28" rx="6" fill="#ffffff" stroke="#bfdbfe"/>
+<text class="s c" x="185" y="90">Customer Portal (CUSTOMER)</text>
+<rect x="350" y="72" width="250" height="28" rx="6" fill="#ffffff" stroke="#bfdbfe"/>
+<text class="s c" x="475" y="90">Admin Portal (OFFICER · ADMIN)</text>
+<rect x="760" y="44" width="400" height="66" rx="8" fill="#faf5ff" stroke="#e9d5ff" stroke-width="1.5"/>
+<text class="t c" x="960" y="62">Keycloak — IdP duy nhất</text>
+<text class="s c" x="960" y="80">mọi service tự kiểm JWT: issuer · aud · azp (JWKS)</text>
+<text class="x c" x="960" y="98">Admin REST: Customer · Approval · Admin</text>
+<line x1="620" y1="86" x2="760" y2="86" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#aX)"/>
+<rect x="630" y="58" width="120" height="16" fill="#ffffff" opacity="0.95"/>
+<text class="x c" x="690" y="70">OIDC Code + PKCE</text>
+<line x1="330" y1="110" x2="330" y2="140" stroke="#2563eb" stroke-width="2"/>
+<line x1="105" y1="140" x2="1065" y2="140" stroke="#2563eb" stroke-width="2"/>
+<text class="x" x="345" y="132">/api/v1/** (token người dùng) — gọi thẳng từng service, không gateway</text>
+<line x1="105" y1="140" x2="105" y2="198" stroke="#2563eb" stroke-width="2" marker-end="url(#aB)"/>
+<line x1="265" y1="140" x2="265" y2="198" stroke="#2563eb" stroke-width="2" marker-end="url(#aB)"/>
+<line x1="585" y1="140" x2="585" y2="198" stroke="#2563eb" stroke-width="2" marker-end="url(#aB)"/>
+<line x1="745" y1="140" x2="745" y2="198" stroke="#2563eb" stroke-width="2" marker-end="url(#aB)"/>
+<line x1="905" y1="140" x2="905" y2="198" stroke="#2563eb" stroke-width="2" marker-end="url(#aB)"/>
+<line x1="1065" y1="140" x2="1065" y2="198" stroke="#2563eb" stroke-width="2" marker-end="url(#aB)"/>
+<rect x="40" y="200" width="130" height="90" rx="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text class="t c" x="105" y="223">Customer</text>
+<text class="s c" x="105" y="241">:8081</text>
+<text class="x c" x="105" y="258">JIT từ Keycloak</text>
+<text class="x c" x="105" y="277" style="fill:#16a34a">customer_svc</text>
+<rect x="200" y="200" width="130" height="90" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="2"/>
+<text class="t c" x="265" y="223">Loan</text>
+<text class="s c" x="265" y="241">:8082</text>
+<text class="x c" x="265" y="258">trạng thái hồ sơ</text>
+<text class="x c" x="265" y="277" style="fill:#16a34a">loan_svc</text>
+<rect x="360" y="200" width="130" height="90" rx="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text class="t c" x="425" y="223">Credit Scoring</text>
+<text class="s c" x="425" y="241">:8083</text>
+<text class="x c" x="425" y="258">chấm điểm (sim)</text>
+<text class="x c" x="425" y="277" style="fill:#16a34a">scoring_svc</text>
+<rect x="520" y="200" width="130" height="90" rx="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text class="t c" x="585" y="223">Approval</text>
+<text class="s c" x="585" y="241">:8084</text>
+<text class="x c" x="585" y="258">hàng chờ, duyệt</text>
+<text class="x c" x="585" y="277" style="fill:#16a34a">approval_svc</text>
+<rect x="680" y="200" width="130" height="90" rx="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text class="t c" x="745" y="223">Disbursement</text>
+<text class="s c" x="745" y="241">:8085</text>
+<text class="x c" x="745" y="258">giải ngân (sim)</text>
+<text class="x c" x="745" y="277" style="fill:#16a34a">disbursement_svc</text>
+<rect x="840" y="200" width="130" height="90" rx="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text class="t c" x="905" y="223">Notification</text>
+<text class="s c" x="905" y="241">:8086</text>
+<text class="x c" x="905" y="258">thông báo (sim)</text>
+<text class="x c" x="905" y="277" style="fill:#16a34a">notification_svc</text>
+<rect x="1000" y="200" width="130" height="90" rx="8" fill="#ffffff" stroke="#d1d5db" stroke-width="1.5"/>
+<text class="t c" x="1065" y="223">Admin</text>
+<text class="s c" x="1065" y="241">:8087</text>
+<text class="x c" x="1065" y="258">read model, replay</text>
+<text class="x c" x="1065" y="277" style="fill:#16a34a">admin_svc</text>
+<line x1="200" y1="245" x2="170" y2="245" stroke="#ea580c" stroke-width="2" marker-end="url(#aO)"/>
+<circle cx="185" cy="224" r="9" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/>
+<text class="c" x="185" y="228" font-size="11" font-weight="600" style="fill:#ea580c">1</text>
+<path d="M545,200 L545,175 L305,175 L305,198" fill="none" stroke="#ea580c" stroke-width="2" marker-end="url(#aO)"/>
+<circle cx="425" cy="175" r="9" fill="#ffffff" stroke="#ea580c" stroke-width="1.5"/>
+<text class="c" x="425" y="179" font-size="11" font-weight="600" style="fill:#ea580c">2</text>
+<rect x="40" y="330" width="1120" height="130" rx="10" fill="#faf5ff" stroke="#c4b5fd" stroke-width="1.5" stroke-dasharray="6,4"/>
+<text class="s" x="52" y="348">Kafka (KRaft)</text>
+<text class="x c" x="1020" y="352">4 topic + 4 .DLT</text>
+<text class="x c" x="1020" y="368">key = mã hồ sơ</text>
+<text class="x c" x="1020" y="384">Outbox · Inbox</text>
+<rect x="150" y="355" width="140" height="92" rx="8" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.5"/>
+<text class="c" x="220" y="372" font-size="13" font-weight="600">loan-applications</text>
+<text class="x c" x="220" y="387">+ .DLT</text>
+<text class="x c" x="220" y="404">▲ Loan</text>
+<text class="x c" x="220" y="419">▼ Scoring · Admin</text>
+<text class="x c" x="220" y="434">▼ Notification (D-2)</text>
+<line x1="235" y1="290" x2="235" y2="353" stroke="#9333ea" stroke-width="2" marker-end="url(#aP)"/>
+<rect x="310" y="355" width="140" height="92" rx="8" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.5"/>
+<text class="c" x="380" y="372" font-size="13" font-weight="600">scoring-results</text>
+<text class="x c" x="380" y="387">+ .DLT</text>
+<text class="x c" x="380" y="404">▲ Credit Scoring</text>
+<text class="x c" x="380" y="419">▼ Loan · Approval</text>
+<text class="x c" x="380" y="434">▼ Admin</text>
+<line x1="395" y1="290" x2="395" y2="353" stroke="#9333ea" stroke-width="2" marker-end="url(#aP)"/>
+<rect x="470" y="355" width="140" height="92" rx="8" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.5"/>
+<text class="c" x="540" y="372" font-size="13" font-weight="600">approval-decisions</text>
+<text class="x c" x="540" y="387">+ .DLT</text>
+<text class="x c" x="540" y="404">▲ Approval</text>
+<text class="x c" x="540" y="419">▼ Loan · Disbursement</text>
+<text class="x c" x="540" y="434">▼ Notification · Admin</text>
+<line x1="555" y1="290" x2="555" y2="353" stroke="#9333ea" stroke-width="2" marker-end="url(#aP)"/>
+<rect x="630" y="355" width="140" height="92" rx="8" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.5"/>
+<text class="c" x="700" y="372" font-size="13" font-weight="600">disbursements</text>
+<text class="x c" x="700" y="387">+ .DLT</text>
+<text class="x c" x="700" y="404">▲ Disbursement</text>
+<text class="x c" x="700" y="419">▼ Loan · Notification</text>
+<text class="x c" x="700" y="434">▼ Admin</text>
+<line x1="715" y1="290" x2="715" y2="353" stroke="#9333ea" stroke-width="2" marker-end="url(#aP)"/>
+<rect x="800" y="370" width="120" height="52" rx="8" fill="#fef2f2" stroke="#fecaca" stroke-width="1.5"/>
+<text class="t c" x="860" y="392">Redis</text>
+<text class="x c" x="860" y="410">cache-aside (Loan)</text>
+<rect x="40" y="480" width="1130" height="124" rx="10" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1.5"/>
+<line x1="140" y1="290" x2="140" y2="503" stroke="#16a34a" stroke-width="2" marker-end="url(#aG)"/>
+<rect x="78" y="505" width="124" height="52" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+<text class="c" x="140" y="527" font-size="12" font-weight="600">customer_svc</text>
+<text class="x c" x="140" y="545">customer_app</text>
+<line x1="300" y1="290" x2="300" y2="503" stroke="#16a34a" stroke-width="2" marker-end="url(#aG)"/>
+<rect x="238" y="505" width="124" height="52" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+<text class="c" x="300" y="527" font-size="12" font-weight="600">loan_svc</text>
+<text class="x c" x="300" y="545">loan_app</text>
+<line x1="460" y1="290" x2="460" y2="503" stroke="#16a34a" stroke-width="2" marker-end="url(#aG)"/>
+<rect x="398" y="505" width="124" height="52" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+<text class="c" x="460" y="527" font-size="12" font-weight="600">scoring_svc</text>
+<text class="x c" x="460" y="545">scoring_app</text>
+<line x1="620" y1="290" x2="620" y2="503" stroke="#16a34a" stroke-width="2" marker-end="url(#aG)"/>
+<rect x="558" y="505" width="124" height="52" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+<text class="c" x="620" y="527" font-size="12" font-weight="600">approval_svc</text>
+<text class="x c" x="620" y="545">approval_app</text>
+<line x1="780" y1="290" x2="780" y2="503" stroke="#16a34a" stroke-width="2" marker-end="url(#aG)"/>
+<rect x="718" y="505" width="124" height="52" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+<text class="c" x="780" y="527" font-size="12" font-weight="600">disbursement_svc</text>
+<text class="x c" x="780" y="545">disbursement_app</text>
+<line x1="940" y1="290" x2="940" y2="503" stroke="#16a34a" stroke-width="2" marker-end="url(#aG)"/>
+<rect x="878" y="505" width="124" height="52" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+<text class="c" x="940" y="527" font-size="12" font-weight="600">notification_svc</text>
+<text class="x c" x="940" y="545">notification_app</text>
+<line x1="1100" y1="290" x2="1100" y2="503" stroke="#16a34a" stroke-width="2" marker-end="url(#aG)"/>
+<rect x="1038" y="505" width="124" height="52" rx="6" fill="#ffffff" stroke="#86efac" stroke-width="1.5"/>
+<text class="c" x="1100" y="527" font-size="12" font-weight="600">admin_svc</text>
+<text class="x c" x="1100" y="545">admin_app</text>
+<text class="s" x="52" y="590">PostgreSQL 16 · 1 DB `loan` · 7 schema · mỗi service 2 role (migrator + app), không quyền chéo schema · Liquibase</text>
+<rect x="40" y="616" width="230" height="30" rx="6" fill="#faf5ff" stroke="#e9d5ff" stroke-width="1.5"/>
+<text class="s c" x="155" y="636">DB `keycloak` (hạ tầng, bền qua down/up)</text>
+<text class="t" x="40" y="676">Chú giải</text>
+<line x1="40" y1="696" x2="76" y2="696" stroke="#2563eb" stroke-width="2" marker-end="url(#aB)"/>
+<text class="s" x="86" y="700">/api/v1/** token người dùng</text>
+<line x1="340" y1="696" x2="376" y2="696" stroke="#ea580c" stroke-width="2" marker-end="url(#aO)"/>
+<text class="s" x="386" y="700">/internal/** token SERVICE (REST đồng bộ)</text>
+<line x1="700" y1="696" x2="736" y2="696" stroke="#9333ea" stroke-width="2" marker-end="url(#aP)"/>
+<text class="s" x="746" y="700">publish Kafka qua Outbox</text>
+<line x1="40" y1="720" x2="76" y2="720" stroke="#16a34a" stroke-width="2" marker-end="url(#aG)"/>
+<text class="s" x="86" y="724">Spring Data JPA → schema riêng</text>
+<line x1="340" y1="720" x2="376" y2="720" stroke="#6b7280" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#aX)"/>
+<text class="s" x="386" y="724">OIDC đăng nhập</text>
+<text class="s" x="40" y="746">1  Loan → Customer: eligibility khi gửi hồ sơ  ·  2  Approval → Loan: trạng thái hồ sơ khi liệt kê hoặc quyết định (D-1)</text>
+<text class="s" x="40" y="766">(sim) = giả lập · D-2: Notification nghe thêm loan-applications chỉ để nhận LoanFailed · Loan là nguồn duy nhất của FAILED</text>
+</svg>

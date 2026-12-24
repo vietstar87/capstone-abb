@@ -1,0 +1,460 @@
+# Loan Origination - Docker Compose.
+# Run `scripts/init-env.sh` first (generates deploy/.env), then:
+#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+name: abbank-lo-capstone
+
+services:
+  # ---------------------------------------------------------------- infrastructure
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?run scripts/init-env.sh}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+      CUSTOMER_MIGRATOR_PASSWORD: ${CUSTOMER_MIGRATOR_PASSWORD:?}
+      CUSTOMER_APP_PASSWORD: ${CUSTOMER_APP_PASSWORD:?}
+      LOAN_MIGRATOR_PASSWORD: ${LOAN_MIGRATOR_PASSWORD:?}
+      LOAN_APP_PASSWORD: ${LOAN_APP_PASSWORD:?}
+      SCORING_MIGRATOR_PASSWORD: ${SCORING_MIGRATOR_PASSWORD:?}
+      SCORING_APP_PASSWORD: ${SCORING_APP_PASSWORD:?}
+      APPROVAL_MIGRATOR_PASSWORD: ${APPROVAL_MIGRATOR_PASSWORD:?}
+      APPROVAL_APP_PASSWORD: ${APPROVAL_APP_PASSWORD:?}
+      DISBURSEMENT_MIGRATOR_PASSWORD: ${DISBURSEMENT_MIGRATOR_PASSWORD:?}
+      DISBURSEMENT_APP_PASSWORD: ${DISBURSEMENT_APP_PASSWORD:?}
+      NOTIFICATION_MIGRATOR_PASSWORD: ${NOTIFICATION_MIGRATOR_PASSWORD:?}
+      NOTIFICATION_APP_PASSWORD: ${NOTIFICATION_APP_PASSWORD:?}
+      ADMIN_MIGRATOR_PASSWORD: ${ADMIN_MIGRATOR_PASSWORD:?}
+      ADMIN_APP_PASSWORD: ${ADMIN_APP_PASSWORD:?}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d loan"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  kafka:
+    image: apache/kafka:3.8.0
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9092,EXTERNAL://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    ports:
+      - "127.0.0.1:29092:29092"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+      start_period: 20s
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # Idempotent job: --create --if-not-exists for 4 topics + 4 .DLT.
+  kafka-init:
+    image: apache/kafka:3.8.0
+    restart: "no"
+    entrypoint: ["/bin/bash", "/init/create-topics.sh"]
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    volumes:
+      - ./kafka/init:/init:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  # Idempotent job: renders the realm template into a volume; Keycloak imports it only if the realm does not exist yet.
+  realm-init:
+    image: debian:bookworm-slim
+    restart: "no"
+    entrypoint: ["/bin/bash", "/kc/render-realm.sh", "/kc/realm-template.json", "/out"]
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      RENDER_FILE_MODE: "644"
+      ENV_FILE: /nonexistent
+    volumes:
+      - ./keycloak:/kc:ro
+      - realm-import:/out
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    restart: unless-stopped
+    command: ["start", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:?}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?}
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "false"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - realm-import:/opt/keycloak/data/import:ro
+    ports:
+      - "127.0.0.1:8180:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      realm-init:
+        condition: service_completed_successfully
+    healthcheck:
+      # Management port 9000: GET /health/ready (image has no curl; use bash /dev/tcp)
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 &&
+          grep -q '"status": "UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  # ---------------------------------------------------------------- services
+  customer-service:
+    build:
+      context: ..
+      dockerfile: services/customer-service/Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 45s
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/loan
+      DB_SCHEMA: customer_svc
+      DB_MIGRATOR_USER: customer_migrator
+      DB_MIGRATOR_PASSWORD: ${CUSTOMER_MIGRATOR_PASSWORD:?}
+      DB_APP_USER: customer_app
+      DB_APP_PASSWORD: ${CUSTOMER_APP_PASSWORD:?}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      REDIS_HOST: redis
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      LO_ISSUER: http://localhost:8180/realms/loan
+      LO_JWKS_URI: http://keycloak:8080/realms/loan/protocol/openid-connect/certs
+      LO_TOKEN_URI: http://keycloak:8080/realms/loan/protocol/openid-connect/token
+      SPRING_PROFILES_ACTIVE: sim
+      CUSTOMER_SERVICE_CLIENT_SECRET: ${CUSTOMER_SERVICE_CLIENT_SECRET:?}
+    ports:
+      - "${CUSTOMER_HOST_PORT:-8081}:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  loan-service:
+    build:
+      context: ..
+      dockerfile: services/loan-service/Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 45s
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/loan
+      DB_SCHEMA: loan_svc
+      DB_MIGRATOR_USER: loan_migrator
+      DB_MIGRATOR_PASSWORD: ${LOAN_MIGRATOR_PASSWORD:?}
+      DB_APP_USER: loan_app
+      DB_APP_PASSWORD: ${LOAN_APP_PASSWORD:?}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      REDIS_HOST: redis
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      LO_ISSUER: http://localhost:8180/realms/loan
+      LO_JWKS_URI: http://keycloak:8080/realms/loan/protocol/openid-connect/certs
+      LO_TOKEN_URI: http://keycloak:8080/realms/loan/protocol/openid-connect/token
+      SPRING_PROFILES_ACTIVE: sim
+      LOAN_SERVICE_CLIENT_SECRET: ${LOAN_SERVICE_CLIENT_SECRET:?}
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8082/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  scoring-service:
+    build:
+      context: ..
+      dockerfile: services/scoring-service/Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 45s
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/loan
+      DB_SCHEMA: scoring_svc
+      DB_MIGRATOR_USER: scoring_migrator
+      DB_MIGRATOR_PASSWORD: ${SCORING_MIGRATOR_PASSWORD:?}
+      DB_APP_USER: scoring_app
+      DB_APP_PASSWORD: ${SCORING_APP_PASSWORD:?}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      REDIS_HOST: redis
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      LO_ISSUER: http://localhost:8180/realms/loan
+      LO_JWKS_URI: http://keycloak:8080/realms/loan/protocol/openid-connect/certs
+      LO_TOKEN_URI: http://keycloak:8080/realms/loan/protocol/openid-connect/token
+      SPRING_PROFILES_ACTIVE: sim
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8083/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  approval-service:
+    build:
+      context: ..
+      dockerfile: services/approval-service/Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 45s
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/loan
+      DB_SCHEMA: approval_svc
+      DB_MIGRATOR_USER: approval_migrator
+      DB_MIGRATOR_PASSWORD: ${APPROVAL_MIGRATOR_PASSWORD:?}
+      DB_APP_USER: approval_app
+      DB_APP_PASSWORD: ${APPROVAL_APP_PASSWORD:?}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      REDIS_HOST: redis
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      LO_ISSUER: http://localhost:8180/realms/loan
+      LO_JWKS_URI: http://keycloak:8080/realms/loan/protocol/openid-connect/certs
+      LO_TOKEN_URI: http://keycloak:8080/realms/loan/protocol/openid-connect/token
+      SPRING_PROFILES_ACTIVE: sim
+      APPROVAL_SERVICE_CLIENT_SECRET: ${APPROVAL_SERVICE_CLIENT_SECRET:?}
+    ports:
+      - "8084:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8084/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  disbursement-service:
+    build:
+      context: ..
+      dockerfile: services/disbursement-service/Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 45s
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/loan
+      DB_SCHEMA: disbursement_svc
+      DB_MIGRATOR_USER: disbursement_migrator
+      DB_MIGRATOR_PASSWORD: ${DISBURSEMENT_MIGRATOR_PASSWORD:?}
+      DB_APP_USER: disbursement_app
+      DB_APP_PASSWORD: ${DISBURSEMENT_APP_PASSWORD:?}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      REDIS_HOST: redis
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      LO_ISSUER: http://localhost:8180/realms/loan
+      LO_JWKS_URI: http://keycloak:8080/realms/loan/protocol/openid-connect/certs
+      LO_TOKEN_URI: http://keycloak:8080/realms/loan/protocol/openid-connect/token
+      SPRING_PROFILES_ACTIVE: sim
+    ports:
+      - "8085:8085"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8085/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  notification-service:
+    build:
+      context: ..
+      dockerfile: services/notification-service/Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 45s
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/loan
+      DB_SCHEMA: notification_svc
+      DB_MIGRATOR_USER: notification_migrator
+      DB_MIGRATOR_PASSWORD: ${NOTIFICATION_MIGRATOR_PASSWORD:?}
+      DB_APP_USER: notification_app
+      DB_APP_PASSWORD: ${NOTIFICATION_APP_PASSWORD:?}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      REDIS_HOST: redis
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      LO_ISSUER: http://localhost:8180/realms/loan
+      LO_JWKS_URI: http://keycloak:8080/realms/loan/protocol/openid-connect/certs
+      LO_TOKEN_URI: http://keycloak:8080/realms/loan/protocol/openid-connect/token
+      SPRING_PROFILES_ACTIVE: sim
+    ports:
+      - "8086:8086"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8086/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  admin-service:
+    build:
+      context: ..
+      dockerfile: services/admin-service/Dockerfile
+    restart: unless-stopped
+    stop_grace_period: 45s
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/loan
+      DB_SCHEMA: admin_svc
+      DB_MIGRATOR_USER: admin_migrator
+      DB_MIGRATOR_PASSWORD: ${ADMIN_MIGRATOR_PASSWORD:?}
+      DB_APP_USER: admin_app
+      DB_APP_PASSWORD: ${ADMIN_APP_PASSWORD:?}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      REDIS_HOST: redis
+      KEYCLOAK_BASE_URL: http://keycloak:8080
+      LO_ISSUER: http://localhost:8180/realms/loan
+      LO_JWKS_URI: http://keycloak:8080/realms/loan/protocol/openid-connect/certs
+      LO_TOKEN_URI: http://keycloak:8080/realms/loan/protocol/openid-connect/token
+      SPRING_PROFILES_ACTIVE: sim
+      ADMIN_SERVICE_CLIENT_SECRET: ${ADMIN_SERVICE_CLIENT_SECRET:?}
+    ports:
+      - "8087:8087"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8087/actuator/health/readiness || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ../frontend
+    restart: unless-stopped
+    environment:
+      OIDC_ISSUER: http://localhost:8180/realms/loan
+      OIDC_CLIENT_ID: spa
+      API_CUSTOMER: http://localhost:${CUSTOMER_HOST_PORT:-8081}
+      API_LOAN: http://localhost:8082
+      API_SCORING: http://localhost:8083
+      API_APPROVAL: http://localhost:8084
+      API_DISBURSEMENT: http://localhost:8085
+      API_NOTIFICATION: http://localhost:8086
+      API_ADMIN: http://localhost:8087
+    ports:
+      - "4200:4200"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4200/ >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:
+  kafka-data:
+  redis-data:
+  realm-import:

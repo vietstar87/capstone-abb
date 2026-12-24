@@ -1,0 +1,358 @@
+# Hợp đồng OpenAPI (viết trước code, nguyên tắc VI). Nguồn: specs/001-loan-origination/contracts/api-endpoints.md + data-model.md
+openapi: 3.0.3
+info:
+  title: Approval Service API
+  version: 1.0.0
+  description: Hàng chờ chung và quyết định duyệt/từ chối của nhân viên. Quyết định không đổi (BR-05);
+    một quyết định duy nhất (BR-04); tách vai (BR-07).
+servers:
+- url: http://localhost:8084
+tags:
+- name: approvals
+- name: internal
+paths:
+  /api/v1/approvals/queue:
+    get:
+      operationId: getApprovalQueue
+      tags:
+      - approvals
+      summary: Hàng chờ chung
+      description: 'QUEUED và Loan báo WAITING_APPROVAL; kèm điểm số, khung điểm, bản chụp hồ sơ; cả ba
+        khung. 503 nếu Loan không trả lời.
+
+
+        Vai/điều kiện: OFFICER.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Hàng chờ
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QueueEntry'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+  /api/v1/approvals/{loanId}/decision:
+    post:
+      operationId: decideLoan
+      tags:
+      - approvals
+      summary: Quyết định hồ sơ
+      description: 'Kiểm theo thứ tự: JWT, vai trò hiệu lực ở Keycloak, jwt.sub ≠ chủ hồ sơ, trạng thái
+        ở Loan. `reasonCode` bắt buộc khi REJECTED; `note` chỉ lưu nội bộ, không rời Approval (BR-09).
+
+
+        Vai/điều kiện: OFFICER.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: loanId
+        in: path
+        required: true
+        description: Mã hồ sơ.
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      responses:
+        '200':
+          description: Quyết định đã ghi
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Decision'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: 'ROLE_CONFLICT (BR-07: đồng thời OFFICER+ADMIN), SELF_DECISION (chủ hồ sơ), hoặc
+            FORBIDDEN.'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: ALREADY_DECIDED (BR-04/BR-05) hoặc LOAN_NOT_DECIDABLE (hồ sơ huỷ/FAILED hoặc chưa
+            WAITING_APPROVAL).
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+  /internal/decisions/{loanId}:
+    get:
+      operationId: getDecision
+      tags:
+      - internal
+      summary: Quyết định đã ghi
+      description: 'Không service nào gọi; dùng cho kiểm chứng.
+
+
+        Vai/điều kiện: SERVICE token; audience `approval-service`; azp chỉ `e2e-verifier`.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: loanId
+        in: path
+        required: true
+        description: Mã hồ sơ.
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Quyết định
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Decision'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: /api/v1/** yêu cầu token người dùng role OFFICER; /internal/** yêu cầu token SERVICE
+        audience `approval-service` (azp=e2e-verifier, profile kiểm thử).
+  headers:
+    XTraceId:
+      description: Mã trace của request; có trong mọi response.
+      schema:
+        type: string
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required:
+      - code
+      - message
+      - traceId
+      - timestamp
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          description: Mã lỗi máy đọc được, ổn định.
+        message:
+          type: string
+          description: Thông báo an toàn để hiển thị; không chứa stack trace.
+        traceId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        fieldErrors:
+          type: array
+          description: Bắt buộc có khi lỗi là validate (400 VALIDATION_FAILED, BR-02) — chỉ rõ trường
+            nào sai.
+          items:
+            type: object
+            required:
+            - field
+            - reason
+            properties:
+              field:
+                type: string
+              reason:
+                type: string
+    QueueEntry:
+      type: object
+      required:
+      - loanId
+      - customerId
+      - amount
+      - termMonths
+      - purpose
+      - declaredMonthlyIncome
+      - score
+      - band
+      - queuedAt
+      properties:
+        loanId:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        amount:
+          type: integer
+          format: int64
+        termMonths:
+          type: integer
+        purpose:
+          type: string
+        declaredMonthlyIncome:
+          type: integer
+          format: int64
+        score:
+          type: integer
+        band:
+          type: string
+          enum:
+          - ELIGIBLE
+          - MANUAL_REVIEW
+          - NOT_ELIGIBLE
+        queuedAt:
+          type: string
+          format: date-time
+    DecisionRequest:
+      type: object
+      required:
+      - outcome
+      additionalProperties: false
+      properties:
+        outcome:
+          type: string
+          enum:
+          - APPROVED
+          - REJECTED
+        reasonCode:
+          type: string
+          enum:
+          - INSUFFICIENT_INCOME
+          - HIGH_DEBT_RATIO
+          - INCOMPLETE_INFORMATION
+          - POLICY
+          - OTHER
+          description: Bắt buộc khi REJECTED; không được có khi APPROVED.
+        note:
+          type: string
+          maxLength: 1000
+          description: Chỉ lưu nội bộ.
+    Decision:
+      type: object
+      required:
+      - loanId
+      - outcome
+      - decidedBy
+      - decidedAt
+      properties:
+        loanId:
+          type: string
+          format: uuid
+        outcome:
+          type: string
+          enum:
+          - APPROVED
+          - REJECTED
+        reasonCode:
+          type: string
+          enum:
+          - INSUFFICIENT_INCOME
+          - HIGH_DEBT_RATIO
+          - INCOMPLETE_INFORMATION
+          - POLICY
+          - OTHER
+          nullable: true
+        decidedBy:
+          type: string
+          format: uuid
+        decidedAt:
+          type: string
+          format: date-time
+  responses:
+    BadRequest:
+      description: Lỗi validate (VALIDATION_FAILED), kèm fieldErrors[] chỉ rõ trường sai (BR-02).
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthenticated:
+      description: 'UNAUTHENTICATED: thiếu hoặc sai JWT.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: 'FORBIDDEN: sai vai trò / azp / audience.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: NOT_FOUND.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Xung đột trạng thái; `code` là mã cụ thể.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    InternalError:
+      description: 'INTERNAL_ERROR: thông báo chung, không stack trace.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    DependencyUnavailable:
+      description: DEPENDENCY_UNAVAILABLE.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'

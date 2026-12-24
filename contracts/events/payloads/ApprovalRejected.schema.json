@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://loan-origination.local/events/payloads/ApprovalRejected.schema.json",
+  "title": "ApprovalRejected",
+  "description": "Payload của ApprovalRejected (topic approval-decisions, producer Approval). Chỉ thêm trường, không đổi nghĩa; đổi hợp đồng thì tăng version.",
+  "type": "object",
+  "required": [
+    "loanId",
+    "customerId",
+    "decidedBy",
+    "decidedAt",
+    "rejectReasonCode"
+  ],
+  "properties": {
+    "loanId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "customerId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "decidedBy": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "decidedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "rejectReasonCode": {
+      "enum": [
+        "INSUFFICIENT_INCOME",
+        "HIGH_DEBT_RATIO",
+        "INCOMPLETE_INFORMATION",
+        "POLICY",
+        "OTHER"
+      ]
+    }
+  },
+  "additionalProperties": false
+}

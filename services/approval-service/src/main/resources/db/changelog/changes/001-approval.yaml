@@ -1,0 +1,63 @@
+databaseChangeLog:
+  - changeSet:
+      id: approval-001-queue-entry
+      author: loan-origination
+      changes:
+        - createTable:
+            tableName: approval_queue_entry
+            columns:
+              - column: { name: loan_id, type: uuid, constraints: { primaryKey: true, nullable: false, primaryKeyName: pk_approval_queue_entry } }
+              - column: { name: customer_id, type: uuid, constraints: { nullable: false } }
+              - column: { name: amount, type: bigint, constraints: { nullable: false } }
+              - column: { name: term_months, type: int, constraints: { nullable: false } }
+              - column: { name: purpose, type: varchar(500), constraints: { nullable: false } }
+              - column: { name: declared_monthly_income, type: bigint, constraints: { nullable: false } }
+              - column: { name: score, type: int, constraints: { nullable: false } }
+              - column: { name: band, type: varchar(20), constraints: { nullable: false } }
+              - column: { name: state, type: varchar(20), defaultValue: QUEUED, constraints: { nullable: false } }
+              - column: { name: queued_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+        - sql:
+            sql: >-
+              ALTER TABLE approval_queue_entry
+              ADD CONSTRAINT ck_approval_queue_state CHECK (state IN ('QUEUED','DECIDED','ENQUEUE_FAILED','VOID')),
+              ADD CONSTRAINT ck_approval_queue_band CHECK (band IN ('ELIGIBLE','MANUAL_REVIEW','NOT_ELIGIBLE'))
+        - sql:
+            sql: CREATE INDEX idx_approval_queue_state ON approval_queue_entry (state, queued_at)
+  - changeSet:
+      id: approval-002-decision
+      author: loan-origination
+      changes:
+        - createTable:
+            tableName: approval_decision
+            columns:
+              - column: { name: loan_id, type: uuid, constraints: { primaryKey: true, nullable: false, primaryKeyName: pk_approval_decision, foreignKeyName: fk_approval_decision_entry, references: approval_queue_entry(loan_id) } }
+              - column: { name: outcome, type: varchar(10), constraints: { nullable: false } }
+              - column: { name: decided_by, type: uuid, constraints: { nullable: false } }
+              - column: { name: decided_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+              - column: { name: reject_reason_code, type: varchar(30) }
+              - column: { name: internal_note, type: varchar(1000) }
+        - sql:
+            sql: >-
+              ALTER TABLE approval_decision
+              ADD CONSTRAINT ck_approval_decision_outcome CHECK (outcome IN ('APPROVED','REJECTED')),
+              ADD CONSTRAINT ck_approval_decision_reason CHECK (reject_reason_code IS NULL OR reject_reason_code IN
+                ('INSUFFICIENT_INCOME','HIGH_DEBT_RATIO','INCOMPLETE_INFORMATION','POLICY','OTHER')),
+              ADD CONSTRAINT ck_approval_decision_reason_iff_rejected CHECK ((outcome = 'REJECTED') = (reject_reason_code IS NOT NULL))
+  - changeSet:
+      id: approval-003-decision-immutable
+      author: loan-origination
+      changes:
+        - sql:
+            splitStatements: false
+            sql: |
+              CREATE FUNCTION approval_decision_immutable() RETURNS trigger AS $$
+              BEGIN
+                RAISE EXCEPTION 'approval_decision is immutable (BR-05)';
+              END;
+              $$ LANGUAGE plpgsql;
+              CREATE TRIGGER trg_approval_decision_immutable
+                BEFORE UPDATE OR DELETE ON approval_decision
+                FOR EACH ROW EXECUTE FUNCTION approval_decision_immutable();
+            rollback: |
+              DROP TRIGGER trg_approval_decision_immutable ON approval_decision;
+              DROP FUNCTION approval_decision_immutable();

@@ -54,3 +54,11 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/settings.json
 *.swp
+
+# Build outputs
+**/target/
+e2e/target/
+frontend/dist/
+frontend/node_modules/
+frontend/.angular/
+deploy/.env

@@ -1,0 +1,520 @@
+# Hợp đồng OpenAPI (viết trước code, nguyên tắc VI). Nguồn: specs/001-loan-origination/contracts/api-endpoints.md + data-model.md
+openapi: 3.0.3
+info:
+  title: Loan Service API
+  version: 1.0.0
+  description: Hồ sơ vay và vòng đời trạng thái. Service duy nhất được chuyển trạng thái hồ sơ. Mã hồ
+    sơ UUIDv7 (BR-01). Không trả điểm tín dụng cho khách hàng (BR-09).
+servers:
+- url: http://localhost:8082
+tags:
+- name: loans
+- name: internal
+paths:
+  /api/v1/loans:
+    post:
+      operationId: submitLoan
+      tags:
+      - loans
+      summary: Gửi hồ sơ vay
+      description: 'Tra Idempotency-Key trước; mới → kiểm eligibility ở Customer; một hồ sơ đang xử lý
+        cho mỗi khách (BR-03).
+
+
+        Vai/điều kiện: CUSTOMER.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        description: 'Bắt buộc (BR-10). Tra khoá trước: cùng khoá + cùng nội dung → 200 hồ sơ cũ (không
+          gọi Customer); cùng khoá khác nội dung → 409 IDEMPOTENCY_KEY_REUSED.'
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitLoanRequest'
+      responses:
+        '200':
+          description: 'Cùng khoá + cùng nội dung: trả hồ sơ cũ.'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        '201':
+          description: Hồ sơ mới tạo (PENDING).
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          description: FORBIDDEN, hoặc CUSTOMER_INACTIVE khi khách bị vô hiệu hoá.
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '409':
+          description: ACTIVE_LOAN_EXISTS (BR-03) hoặc IDEMPOTENCY_KEY_REUSED (BR-10).
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/DependencyUnavailable'
+    get:
+      operationId: listMyLoans
+      tags:
+      - loans
+      summary: Danh sách hồ sơ của mình
+      description: 'Sắp theo `id` giảm dần (thời gian tạo).
+
+
+        Vai/điều kiện: CUSTOMER.'
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Danh sách hồ sơ
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Loan'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/loans/{id}:
+    get:
+      operationId: getLoan
+      tags:
+      - loans
+      summary: Chi tiết và trạng thái
+      description: '404 nếu không phải của mình (BR-08); không trả điểm (BR-09).
+
+
+        Vai/điều kiện: CUSTOMER.'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Mã hồ sơ (UUIDv7).
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Chi tiết hồ sơ
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /api/v1/loans/{id}/cancel:
+    post:
+      operationId: cancelLoan
+      tags:
+      - loans
+      summary: Huỷ hồ sơ
+      description: 'Chỉ khi PENDING hoặc SCORING.
+
+
+        Vai/điều kiện: CUSTOMER (chủ hồ sơ; không phải của mình → 404).'
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Mã hồ sơ (UUIDv7).
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Đã huỷ (CANCELLED)
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: 'LOAN_NOT_CANCELLABLE: đã WAITING_APPROVAL hoặc trạng thái cuối.'
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /internal/loans/status:
+    post:
+      operationId: getLoanStatuses
+      tags:
+      - internal
+      summary: Trạng thái hàng loạt
+      description: 'Body `{loanIds[]}` → `[{loanId, status}]`; dùng khi liệt kê hàng chờ và trước khi
+        quyết định (D-1).
+
+
+        Vai/điều kiện: SERVICE token; audience `loan-service`; azp chỉ `approval-service`.'
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanStatusRequest'
+      responses:
+        '200':
+          description: Trạng thái từng hồ sơ
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/XTraceId'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LoanStatusItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: /api/v1/** yêu cầu token người dùng role CUSTOMER; /internal/** yêu cầu token SERVICE
+        audience `loan-service` (azp=approval-service).
+  headers:
+    XTraceId:
+      description: Mã trace của request; có trong mọi response.
+      schema:
+        type: string
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required:
+      - code
+      - message
+      - traceId
+      - timestamp
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          description: Mã lỗi máy đọc được, ổn định.
+        message:
+          type: string
+          description: Thông báo an toàn để hiển thị; không chứa stack trace.
+        traceId:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        fieldErrors:
+          type: array
+          description: Bắt buộc có khi lỗi là validate (400 VALIDATION_FAILED, BR-02) — chỉ rõ trường
+            nào sai.
+          items:
+            type: object
+            required:
+            - field
+            - reason
+            properties:
+              field:
+                type: string
+              reason:
+                type: string
+    SubmitLoanRequest:
+      type: object
+      required:
+      - amount
+      - termMonths
+      - purpose
+      - declaredMonthlyIncome
+      - currency
+      additionalProperties: false
+      properties:
+        amount:
+          type: integer
+          format: int64
+          minimum: 10000000
+          maximum: 2000000000
+        termMonths:
+          type: integer
+          minimum: 6
+          maximum: 60
+        purpose:
+          type: string
+          minLength: 10
+          maxLength: 500
+        declaredMonthlyIncome:
+          type: integer
+          format: int64
+          minimum: 5000000
+          maximum: 500000000
+        currency:
+          type: string
+          enum:
+          - VND
+    LoanTimelineNote:
+      type: object
+      required:
+      - kind
+      - occurredAt
+      properties:
+        kind:
+          type: string
+          description: Ví dụ DISBURSEMENT_SUCCEEDED, DISBURSEMENT_FAILED, DISBURSEMENT_COMPENSATED.
+        occurredAt:
+          type: string
+          format: date-time
+    StatusHistoryEntry:
+      type: object
+      required:
+      - toStatus
+      - occurredAt
+      properties:
+        fromStatus:
+          type: string
+          enum:
+          - PENDING
+          - SCORING
+          - WAITING_APPROVAL
+          - APPROVED
+          - REJECTED
+          - CANCELLED
+          - FAILED
+          nullable: true
+        toStatus:
+          type: string
+          enum:
+          - PENDING
+          - SCORING
+          - WAITING_APPROVAL
+          - APPROVED
+          - REJECTED
+          - CANCELLED
+          - FAILED
+        occurredAt:
+          type: string
+          format: date-time
+    Loan:
+      type: object
+      description: Không bao giờ chứa điểm tín dụng (BR-09).
+      required:
+      - id
+      - customerId
+      - amount
+      - termMonths
+      - purpose
+      - declaredMonthlyIncome
+      - currency
+      - status
+      - createdAt
+      - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: 'UUIDv7 (BR-01): không lộ số lượng, sắp xếp theo thời gian.'
+        customerId:
+          type: string
+          format: uuid
+        amount:
+          type: integer
+          format: int64
+        termMonths:
+          type: integer
+        purpose:
+          type: string
+        declaredMonthlyIncome:
+          type: integer
+          format: int64
+        currency:
+          type: string
+          enum:
+          - VND
+        status:
+          type: string
+          enum:
+          - PENDING
+          - SCORING
+          - WAITING_APPROVAL
+          - APPROVED
+          - REJECTED
+          - CANCELLED
+          - FAILED
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+          nullable: true
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusHistoryEntry'
+        timeline:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoanTimelineNote'
+    LoanStatusRequest:
+      type: object
+      required:
+      - loanIds
+      properties:
+        loanIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+    LoanStatusItem:
+      type: object
+      required:
+      - loanId
+      - status
+      properties:
+        loanId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - PENDING
+          - SCORING
+          - WAITING_APPROVAL
+          - APPROVED
+          - REJECTED
+          - CANCELLED
+          - FAILED
+  responses:
+    BadRequest:
+      description: Lỗi validate (VALIDATION_FAILED), kèm fieldErrors[] chỉ rõ trường sai (BR-02).
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthenticated:
+      description: 'UNAUTHENTICATED: thiếu hoặc sai JWT.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: 'FORBIDDEN: sai vai trò / azp / audience.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: NOT_FOUND.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Xung đột trạng thái; `code` là mã cụ thể.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    InternalError:
+      description: 'INTERNAL_ERROR: thông báo chung, không stack trace.'
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    DependencyUnavailable:
+      description: DEPENDENCY_UNAVAILABLE.
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/XTraceId'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'

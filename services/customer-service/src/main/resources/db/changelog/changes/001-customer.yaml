@@ -1,0 +1,17 @@
+databaseChangeLog:
+  - changeSet:
+      id: customer-001-customer
+      author: loan-origination
+      changes:
+        # data-model.md: customer.id is the Keycloak `sub` (customerId everywhere); email is NOT unique.
+        - createTable:
+            tableName: customer
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false, primaryKeyName: pk_customer } }
+              - column: { name: full_name, type: varchar(200), constraints: { nullable: false } }
+              - column: { name: email, type: varchar(254) }
+              - column: { name: phone, type: varchar(32) }
+              # customer.active mirrors Keycloak `enabled`, refreshed on every eligibility/me call
+              - column: { name: active, type: boolean, defaultValueBoolean: true, constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamptz, defaultValueComputed: now(), constraints: { nullable: false } }
